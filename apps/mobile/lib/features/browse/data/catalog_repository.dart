@@ -1,3 +1,5 @@
+import 'dart:ui' show Offset;
+
 import 'package:drift/drift.dart';
 
 import '../../../core/db/app_database.dart';
@@ -122,17 +124,15 @@ class CatalogRepository {
     return row.read<int>('available') == 1;
   }
 
-  /// Balloon dots for an assembly, each resolved to its position's part name,
-  /// primary number, and item_resolutions (actual number + qty + variant/serial
-  /// applicability, unfiltered — the UI applies the fitment). One row per dot.
-  Future<List<DiagramDot>> diagramDots(String assemblyId) async {
+  /// Includes unmapped items so their catalog and fitment details remain available.
+  Future<List<DiagramItem>> diagramItems(String assemblyId) async {
     final rows = await db.customSelect(
       'SELECT d.x, d.y, ai.ref_no AS ref_no, ai.id AS item_id, ai.base_part_id AS base_part_id, '
       'COALESCE(p.name_normalized, p.name_raw) AS part_name, '
       '(SELECT pn.value FROM part_numbers pn '
       ' WHERE pn.part_id = ai.base_part_id AND pn.is_primary = 1 LIMIT 1) AS primary_number '
-      'FROM dots d '
-      'JOIN assembly_items ai ON ai.id = d.assembly_item_id '
+      'FROM assembly_items ai '
+      'LEFT JOIN dots d ON ai.id = d.assembly_item_id '
       'LEFT JOIN parts p ON p.id = ai.base_part_id '
       'WHERE ai.assembly_id = ?',
       variables: [Variable<String>(assemblyId)],
@@ -165,19 +165,22 @@ class CatalogRepository {
           );
     }
 
-    return rows
-        .map(
-          (r) => DiagramDot(
-            itemId: r.read<String>('item_id'),
-            refNo: r.read<String>('ref_no'),
-            x: r.read<double>('x'),
-            y: r.read<double>('y'),
-            partName: r.read<String?>('part_name'),
-            primaryNumber: r.read<String?>('primary_number'),
-            basePartId: r.read<String?>('base_part_id'),
-            resolutions: resolutionsByItem[r.read<String>('item_id')] ?? const [],
-          ),
-        )
-        .toList();
+    final items = <String, DiagramItem>{};
+    for (final row in rows) {
+      final id = row.read<String>('item_id');
+      final item = items.putIfAbsent(id, () => DiagramItem(
+        itemId: id,
+        refNo: row.read<String>('ref_no'),
+        partName: row.read<String?>('part_name'),
+        primaryNumber: row.read<String?>('primary_number'),
+        basePartId: row.read<String?>('base_part_id'),
+        resolutions: resolutionsByItem[id] ?? const [],
+        centers: [],
+      ));
+      final x = row.read<double?>('x');
+      final y = row.read<double?>('y');
+      if (x != null && y != null) item.centers.add(Offset(x, y));
+    }
+    return items.values.toList();
   }
 }

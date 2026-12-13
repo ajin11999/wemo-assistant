@@ -1,5 +1,7 @@
 // View models for the Browse feature (flattened joins the UI renders directly).
 
+import 'dart:ui' show Offset;
+
 import '../../core/util/serial.dart';
 
 /// The customer's bike as picked by the clerk: an optional machine variant
@@ -136,16 +138,15 @@ class AssemblyMeta {
   final bool hasImage;
 
   double? get aspectRatio =>
-      (width != null && height != null && height! > 0) ? width! / height! : null;
+      (width != null && height != null && width! > 0 && height! > 0) ? width! / height! : null;
 }
 
-/// A balloon dot on a diagram, resolved to its position + part.
-class DiagramDot {
-  const DiagramDot({
+/// A catalog position, including all known callout centers on the diagram.
+class DiagramItem {
+  const DiagramItem({
     required this.itemId,
     required this.refNo,
-    required this.x,
-    required this.y,
+    required this.centers,
     required this.partName,
     required this.primaryNumber,
     this.basePartId,
@@ -154,8 +155,7 @@ class DiagramDot {
 
   final String itemId;
   final String refNo; // balloon label
-  final double x; // normalized 0..1 on the stored image
-  final double y;
+  final List<Offset> centers; // normalized 0..1 on the stored image
   final String? partName;
   final String? primaryNumber;
   final String? basePartId; // canonical part, for jumping to part detail

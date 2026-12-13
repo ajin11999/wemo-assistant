@@ -32,14 +32,14 @@ class _DiagramData {
     required this.meta,
     required this.imageFile,
     required this.aspectRatio,
-    required this.dots,
+    required this.items,
     required this.fitmentAvailable,
     required this.order,
   });
   final AssemblyMeta meta;
   final File? imageFile;
   final double aspectRatio;
-  final List<DiagramDot> dots;
+  final List<DiagramItem> items;
   final bool fitmentAvailable; // machine has variants or serial-ranged resolutions
   final List<String> order; // machine's assembly ids in grid order, for prev/next
 }
@@ -47,8 +47,8 @@ class _DiagramData {
 class _DiagramScreenState extends State<DiagramScreen> {
   late String _assemblyId;
   late Future<_DiagramData?> _future;
-  DiagramDot? _selected;
-  DiagramDot? _focusDot;
+  DiagramItem? _selected;
+  Offset? _focusDot;
   int _focusTick = 0;
 
   @override
@@ -62,15 +62,16 @@ class _DiagramScreenState extends State<DiagramScreen> {
       context.read<AppSettings>(),
     );
     if (widget.highlightItemId != null) {
-      _future.then((data) {
-        if (!mounted || data == null) return;
-        for (final dot in data.dots) {
-          if (dot.itemId == widget.highlightItemId) {
-            _select(dot, focus: true);
+      final opened = _future;
+      opened.then((data) {
+        if (!mounted || opened != _future || data == null) return;
+        for (final item in data.items) {
+          if (item.itemId == widget.highlightItemId) {
+            _select(item, focus: true);
             break;
           }
         }
-      });
+      }, onError: (Object _) {}); // FutureBuilder displays the load error.
     }
   }
 
@@ -79,16 +80,17 @@ class _DiagramScreenState extends State<DiagramScreen> {
     ImageStore store,
     AppSettings settings,
   ) async {
-    final meta = await repo.assemblyMeta(_assemblyId);
+    final assemblyId = _assemblyId;
+    final meta = await repo.assemblyMeta(assemblyId);
     if (meta == null) return null;
-    final dots = await repo.diagramDots(_assemblyId);
+    final items = await repo.diagramItems(assemblyId);
     final fitmentAvailable = await repo.fitmentAvailable(meta.machineId);
     final order = await repo.assemblyOrder(meta.machineId);
-    final file = await store.fileFor(_assemblyId);
+    final file = meta.hasImage ? await store.fileFor(assemblyId) : null;
 
     File? imageFile;
     var aspect = meta.aspectRatio ?? 1.0;
-    if (await file.exists() && (await file.length()) > 0) {
+    if (file != null && await file.exists() && (await file.length()) > 0) {
       imageFile = file;
       if (meta.aspectRatio == null) {
         aspect = await _decodeAspect(file) ?? 1.0;
@@ -98,10 +100,10 @@ class _DiagramScreenState extends State<DiagramScreen> {
       try {
         final api = SyncApi(baseUrl: settings.baseUrl, apiKey: settings.apiKey);
         try {
-          final bytes = await api.fetchImage(_assemblyId);
+          final bytes = await api.fetchImage(assemblyId);
           if (bytes != null && bytes.isNotEmpty) {
-            await store.write(_assemblyId, bytes);
-            final saved = await store.fileFor(_assemblyId);
+            await store.write(assemblyId, bytes);
+            final saved = await store.fileFor(assemblyId);
             if (await saved.exists()) {
               imageFile = saved;
               if (meta.aspectRatio == null) {
@@ -120,7 +122,7 @@ class _DiagramScreenState extends State<DiagramScreen> {
       meta: meta,
       imageFile: imageFile,
       aspectRatio: aspect,
-      dots: dots,
+      items: items,
       fitmentAvailable: fitmentAvailable,
       order: order,
     );
@@ -129,21 +131,24 @@ class _DiagramScreenState extends State<DiagramScreen> {
   Future<double?> _decodeAspect(File f) async {
     try {
       final codec = await ui.instantiateImageCodec(await f.readAsBytes());
-      final frame = await codec.getNextFrame();
-      final image = frame.image;
-      final aspect = image.height == 0 ? null : image.width / image.height;
-      image.dispose();
-      return aspect;
+      try {
+        final image = (await codec.getNextFrame()).image;
+        final aspect = image.width / image.height;
+        image.dispose();
+        return aspect;
+      } finally {
+        codec.dispose();
+      }
     } catch (_) {
       return null;
     }
   }
 
-  void _select(DiagramDot dot, {bool focus = false}) {
+  void _select(DiagramItem item, {bool focus = false}) {
     setState(() {
-      _selected = dot;
+      _selected = item;
       if (focus) {
-        _focusDot = dot;
+        _focusDot = item.centers.firstOrNull;
         _focusTick++;
       }
     });
@@ -171,12 +176,7 @@ class _DiagramScreenState extends State<DiagramScreen> {
   }
 
   void _openPartsList(_DiagramData data, Fitment fitment) {
-    // One row per position (a position can own several balloons of one ref).
-    final seen = <String>{};
-    final items = [
-      for (final dot in data.dots)
-        if (seen.add(dot.itemId)) dot,
-    ]..sort((a, b) => compareRefNo(a.refNo, b.refNo));
+    final items = data.items.toList()..sort((a, b) => compareRefNo(a.refNo, b.refNo));
 
     showModalBottomSheet<void>(
       context: context,
@@ -190,32 +190,32 @@ class _DiagramScreenState extends State<DiagramScreen> {
           controller: scrollController,
           itemCount: items.length,
           itemBuilder: (context, i) {
-            final dot = items[i];
-            final dimmed = fitment.isActive && !dot.appliesTo(fitment);
+            final item = items[i];
+            final dimmed = fitment.isActive && !item.appliesTo(fitment);
             final theme = Theme.of(context);
             // Dimmed (not-for-this-fitment) rows stay tappable so the clerk
             // can still inspect them.
             return ListTile(
               leading: CircleAvatar(
-                backgroundColor: dot.itemId == _selected?.itemId
+                backgroundColor: item.itemId == _selected?.itemId
                     ? theme.colorScheme.error
                     : dimmed
                         ? theme.colorScheme.outline
                         : theme.colorScheme.primary,
                 foregroundColor: Colors.white,
-                child: Text(dot.refNo, style: const TextStyle(fontWeight: FontWeight.bold)),
+                child: Text(item.refNo, style: const TextStyle(fontWeight: FontWeight.bold)),
               ),
               title: Text(
-                dot.partName ?? 'Unnamed part',
+                item.partName ?? 'Unnamed part',
                 style: dimmed ? TextStyle(color: theme.colorScheme.outline) : null,
               ),
               subtitle: Text(
-                _numbersSummary(dot, fitment),
+                [_numbersSummary(item, fitment), if (item.centers.isEmpty) 'No mapped dot'].join(' · '),
                 style: dimmed ? TextStyle(color: theme.colorScheme.outline) : null,
               ),
               onTap: () {
                 Navigator.of(sheetContext).pop();
-                _select(dot, focus: true);
+                _select(item, focus: true);
               },
             );
           },
@@ -226,11 +226,11 @@ class _DiagramScreenState extends State<DiagramScreen> {
 
   /// Short subtitle for a parts-list row: the resolved number(s) that apply to
   /// the fitment (or the primary number when the position has no resolutions).
-  String _numbersSummary(DiagramDot dot, Fitment fitment) {
-    if (dot.resolutions.isEmpty) return dot.primaryNumber ?? 'No part number';
+  String _numbersSummary(DiagramItem item, Fitment fitment) {
+    if (item.resolutions.isEmpty) return item.primaryNumber ?? 'No part number';
     final applicable = fitment.isActive
-        ? dot.resolutions.where((r) => r.appliesTo(fitment)).toList()
-        : dot.resolutions;
+        ? item.resolutions.where((r) => r.appliesTo(fitment)).toList()
+        : item.resolutions;
     if (applicable.isEmpty) return 'Not used on ${fitment.label}';
     final values = {
       for (final r in applicable)
@@ -245,7 +245,7 @@ class _DiagramScreenState extends State<DiagramScreen> {
     return FutureBuilder<_DiagramData?>(
       future: _future,
       builder: (context, snap) {
-        final data = snap.data;
+        final data = snap.connectionState == ConnectionState.done ? snap.data : null;
         final title = data == null ? 'Diagram' : '${data.meta.code} · ${data.meta.name}';
         final fitment = data == null
             ? const Fitment()
@@ -254,7 +254,7 @@ class _DiagramScreenState extends State<DiagramScreen> {
           appBar: AppBar(
             title: Text(title),
             actions: [
-              if (data != null && data.dots.isNotEmpty)
+              if (data != null && data.items.isNotEmpty)
                 IconButton(
                   tooltip: 'Parts list',
                   icon: const Icon(Icons.format_list_numbered),
@@ -275,6 +275,13 @@ class _DiagramScreenState extends State<DiagramScreen> {
             ],
           ),
           body: switch (snap.connectionState) {
+            ConnectionState.done when snap.hasError => Center(
+              child: TextButton.icon(
+                icon: const Icon(Icons.refresh),
+                label: const Text('Could not load diagram. Retry'),
+                onPressed: () => _goTo(_assemblyId),
+              ),
+            ),
             ConnectionState.done when data == null => const _Centered('Assembly not found.'),
             ConnectionState.done => _body(data!, fitment),
             _ => const Center(child: CircularProgressIndicator()),
@@ -287,8 +294,8 @@ class _DiagramScreenState extends State<DiagramScreen> {
   Widget _body(_DiagramData data, Fitment fitment) {
     final dimmed = <String>{
       if (fitment.isActive)
-        for (final dot in data.dots)
-          if (!dot.appliesTo(fitment)) dot.itemId,
+        for (final item in data.items)
+          if (!item.appliesTo(fitment)) item.itemId,
     };
     return Column(
       children: [
@@ -337,7 +344,7 @@ class _DiagramScreenState extends State<DiagramScreen> {
                     key: ValueKey(_assemblyId),
                     image: data.imageFile!,
                     aspectRatio: data.aspectRatio,
-                    dots: data.dots,
+                    items: data.items,
                     selectedItemId: _selected?.itemId,
                     dimmedItemIds: dimmed,
                     focusDot: _focusDot,
@@ -348,7 +355,7 @@ class _DiagramScreenState extends State<DiagramScreen> {
         ),
         if (_selected != null)
           _SelectedItemCard(
-            dot: _selected!,
+            item: _selected!,
             fitment: fitment,
             onClose: () => setState(() => _selected = null),
             onOpenPart: _selected!.basePartId == null
@@ -460,13 +467,13 @@ class _FitmentBanner extends StatelessWidget {
 
 class _SelectedItemCard extends StatelessWidget {
   const _SelectedItemCard({
-    required this.dot,
+    required this.item,
     required this.fitment,
     required this.onClose,
     this.onOpenPart,
   });
 
-  final DiagramDot dot;
+  final DiagramItem item;
   final Fitment fitment;
   final VoidCallback onClose;
 
@@ -489,14 +496,14 @@ class _SelectedItemCard extends StatelessWidget {
               CircleAvatar(
                 backgroundColor: theme.colorScheme.error,
                 foregroundColor: Colors.white,
-                child: Text(dot.refNo, style: const TextStyle(fontWeight: FontWeight.bold)),
+                child: Text(item.refNo, style: const TextStyle(fontWeight: FontWeight.bold)),
               ),
               const SizedBox(width: 16),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(dot.partName ?? 'Unnamed part', style: theme.textTheme.titleMedium),
+                    Text(item.partName ?? 'Unnamed part', style: theme.textTheme.titleMedium),
                     const SizedBox(height: 2),
                     ..._numbers(theme),
                     if (onOpenPart != null) ...[
@@ -523,10 +530,10 @@ class _SelectedItemCard extends StatelessWidget {
   /// applicable ones (or explains that none apply). Without resolutions, fall
   /// back to the base part's primary number.
   List<Widget> _numbers(ThemeData theme) {
-    if (dot.resolutions.isEmpty) {
+    if (item.resolutions.isEmpty) {
       return [
         Text(
-          dot.primaryNumber ?? 'No part number',
+          item.primaryNumber ?? 'No part number',
           style: theme.textTheme.bodyMedium?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
             fontFeatures: const [FontFeature.tabularFigures()],
@@ -536,7 +543,7 @@ class _SelectedItemCard extends StatelessWidget {
     }
 
     final applicable =
-        fitment.isActive ? dot.resolutions.where((r) => r.appliesTo(fitment)).toList() : dot.resolutions;
+        fitment.isActive ? item.resolutions.where((r) => r.appliesTo(fitment)).toList() : item.resolutions;
 
     if (applicable.isEmpty) {
       // Fitment active and nothing matches: say so, then list what it fits.
@@ -547,7 +554,7 @@ class _SelectedItemCard extends StatelessWidget {
               ?.copyWith(color: theme.colorScheme.error, fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 2),
-        for (final r in dot.resolutions) _resolutionLine(theme, r, dimmed: true),
+        for (final r in item.resolutions) _resolutionLine(theme, r, dimmed: true),
       ];
     }
     return [
@@ -590,25 +597,15 @@ class _SelectedItemCard extends StatelessWidget {
 }
 
 class _Centered extends StatelessWidget {
-  const _Centered(this.text, {this.icon});
+  const _Centered(this.text);
   final String text;
-  final IconData? icon;
 
   @override
   Widget build(BuildContext context) {
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (icon != null) ...[
-              Icon(icon, size: 48, color: Theme.of(context).colorScheme.onSurfaceVariant),
-              const SizedBox(height: 12),
-            ],
-            Text(text, textAlign: TextAlign.center),
-          ],
-        ),
+        child: Text(text, textAlign: TextAlign.center),
       ),
     );
   }

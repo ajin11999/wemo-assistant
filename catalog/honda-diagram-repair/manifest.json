@@ -1,0 +1,572 @@
+[
+  {
+    "machineId": "va125000-0000-4000-8000-000000002025",
+    "model": "Vario 125 2025",
+    "code": "F-47",
+    "name": "CAUTION LABEL",
+    "pageNo": 100,
+    "source": "Katalog-Suku-Cadang-Honda-VARIO125-2025.pdf",
+    "image": "Vario 125 2025/F-47.png"
+  },
+  {
+    "machineId": "va125000-0000-4000-8000-000000002025",
+    "model": "Vario 125 2025",
+    "code": "F-48",
+    "name": "MARK/STRIPE (IN)",
+    "pageNo": 101,
+    "source": "Katalog-Suku-Cadang-Honda-VARIO125-2025.pdf",
+    "image": "Vario 125 2025/F-48.png"
+  },
+  {
+    "machineId": "va125000-0000-4000-8000-000000002025",
+    "model": "Vario 125 2025",
+    "code": "F-48-1",
+    "name": "MARK/STRIPE (3IN)",
+    "pageNo": 103,
+    "source": "Katalog-Suku-Cadang-Honda-VARIO125-2025.pdf",
+    "image": "Vario 125 2025/F-48-1.png"
+  },
+  {
+    "machineId": "33337d6f-221a-481f-bafc-c74662521bcb",
+    "model": "PCX 160 2024",
+    "code": "F-41",
+    "name": "WIRE HARNESS/FOB KEY",
+    "pageNo": 103,
+    "source": "Katalog-Suku-Cadang-Honda-PCX160-2024.pdf",
+    "image": "PCX 160 2024/F-41.png"
+  },
+  {
+    "machineId": "33337d6f-221a-481f-bafc-c74662521bcb",
+    "model": "PCX 160 2024",
+    "code": "F-42",
+    "name": "FRAME BODY",
+    "pageNo": 105,
+    "source": "Katalog-Suku-Cadang-Honda-PCX160-2024.pdf",
+    "image": "PCX 160 2024/F-42.png"
+  },
+  {
+    "machineId": "33337d6f-221a-481f-bafc-c74662521bcb",
+    "model": "PCX 160 2024",
+    "code": "F-43",
+    "name": "RESERVE TANK",
+    "pageNo": 106,
+    "source": "Katalog-Suku-Cadang-Honda-PCX160-2024.pdf",
+    "image": "PCX 160 2024/F-43.png"
+  },
+  {
+    "machineId": "33337d6f-221a-481f-bafc-c74662521bcb",
+    "model": "PCX 160 2024",
+    "code": "F-46",
+    "name": "TOOLS",
+    "pageNo": 107,
+    "source": "Katalog-Suku-Cadang-Honda-PCX160-2024.pdf",
+    "image": "PCX 160 2024/F-46.png"
+  },
+  {
+    "machineId": "33337d6f-221a-481f-bafc-c74662521bcb",
+    "model": "PCX 160 2024",
+    "code": "F-47",
+    "name": "CAUTION LABEL",
+    "pageNo": 108,
+    "source": "Katalog-Suku-Cadang-Honda-PCX160-2024.pdf",
+    "image": "PCX 160 2024/F-47.png"
+  },
+  {
+    "machineId": "33337d6f-221a-481f-bafc-c74662521bcb",
+    "model": "PCX 160 2024",
+    "code": "F-48",
+    "name": "MARK/EMBLEM",
+    "pageNo": 109,
+    "source": "Katalog-Suku-Cadang-Honda-PCX160-2024.pdf",
+    "image": "PCX 160 2024/F-48.png"
+  },
+  {
+    "machineId": "cb150000-0000-4000-8000-000000000015",
+    "model": "CB150R StreetFire",
+    "code": "F-49",
+    "name": "CAUTION LABEL",
+    "pageNo": 90,
+    "source": "Katalog-Suku-Cadang-Honda-CB150R-K15.pdf",
+    "image": "CB150R StreetFire/F-49.png"
+  },
+  {
+    "machineId": "cb150000-0000-4000-8000-000000000015",
+    "model": "CB150R StreetFire",
+    "code": "F-50",
+    "name": "MARK/STRIPE",
+    "pageNo": 91,
+    "source": "Katalog-Suku-Cadang-Honda-CB150R-K15.pdf",
+    "image": "CB150R StreetFire/F-50.png"
+  },
+  {
+    "machineId": "df585db7-872e-49b9-89ae-bef1b26ad7cf",
+    "model": "Vario 160 / Vario Evo 160",
+    "code": "F-46",
+    "name": "TOOLS",
+    "pageNo": 154,
+    "source": "PC-_Vario-Evo-160.pdf",
+    "image": "Vario 160 - Vario Evo 160/F-46.png"
+  },
+  {
+    "machineId": "df585db7-872e-49b9-89ae-bef1b26ad7cf",
+    "model": "Vario 160 / Vario Evo 160",
+    "code": "F-47",
+    "name": "CAUTION LABEL (ACB160CATN,R/ACB160CBTN,R)",
+    "pageNo": 155,
+    "source": "PC-_Vario-Evo-160.pdf",
+    "image": "Vario 160 - Vario Evo 160/F-47.png"
+  },
+  {
+    "machineId": "df585db7-872e-49b9-89ae-bef1b26ad7cf",
+    "model": "Vario 160 / Vario Evo 160",
+    "code": "F-47-1",
+    "name": "CAUTION LABEL (ACB160CATV/ACB160CBTV)",
+    "pageNo": 156,
+    "source": "PC-_Vario-Evo-160.pdf",
+    "image": "Vario 160 - Vario Evo 160/F-47-1.png"
+  },
+  {
+    "machineId": "df585db7-872e-49b9-89ae-bef1b26ad7cf",
+    "model": "Vario 160 / Vario Evo 160",
+    "code": "F-48",
+    "name": "MARK/STRIPE (ACB160CATN,R/ACB160CBTN,R)",
+    "pageNo": 157,
+    "source": "PC-_Vario-Evo-160.pdf",
+    "image": "Vario 160 - Vario Evo 160/F-48.png"
+  },
+  {
+    "machineId": "df585db7-872e-49b9-89ae-bef1b26ad7cf",
+    "model": "Vario 160 / Vario Evo 160",
+    "code": "F-48-1",
+    "name": "MARK/STRIPE (ACB160CATV/ACB160CBTV)",
+    "pageNo": 159,
+    "source": "PC-_Vario-Evo-160.pdf",
+    "image": "Vario 160 - Vario Evo 160/F-48-1.png"
+  },
+  {
+    "machineId": "va125000-0000-4000-8000-000000000125",
+    "model": "All New Vario 125 eSP",
+    "code": "F-47",
+    "name": "CAUTION LABEL",
+    "pageNo": 86,
+    "source": "Katalog-Suku-Cadang-All-New-Vario-125-eSP.pdf",
+    "image": "All New Vario 125 eSP/F-47.png"
+  },
+  {
+    "machineId": "va125000-0000-4000-8000-000000000125",
+    "model": "All New Vario 125 eSP",
+    "code": "F-48",
+    "name": "MARK/STRIPE",
+    "pageNo": 87,
+    "source": "Katalog-Suku-Cadang-All-New-Vario-125-eSP.pdf",
+    "image": "All New Vario 125 eSP/F-48.png"
+  },
+  {
+    "machineId": "641a47e1-1c27-4857-8c5e-24c6bbe819cf",
+    "model": "Revo 110",
+    "code": "F-31-1",
+    "name": "MARK/STRIPE(REVO 110 CW/SP - 2010)",
+    "pageNo": 121,
+    "source": "new-revo-kww.pdf",
+    "image": "Revo 110/F-31-1.png"
+  },
+  {
+    "machineId": "641a47e1-1c27-4857-8c5e-24c6bbe819cf",
+    "model": "Revo 110",
+    "code": "F-31-2",
+    "name": "MARK/STRIPE(REVO 110 FIT - 2011)",
+    "pageNo": 122,
+    "source": "new-revo-kww.pdf",
+    "image": "Revo 110/F-31-2.png"
+  },
+  {
+    "machineId": "ad160000-0000-4000-8000-000000000160",
+    "model": "ADV 160",
+    "code": "F-40",
+    "name": "BATTERY",
+    "pageNo": 119,
+    "source": "PC_K0WW_WEB.pdf",
+    "image": "ADV 160/F-40.png"
+  },
+  {
+    "machineId": "ad160000-0000-4000-8000-000000000160",
+    "model": "ADV 160",
+    "code": "F-41",
+    "name": "WIRE HARNESS/FOB KEY(ADV160/AP)",
+    "pageNo": 120,
+    "source": "PC_K0WW_WEB.pdf",
+    "image": "ADV 160/F-41.png"
+  },
+  {
+    "machineId": "ad160000-0000-4000-8000-000000000160",
+    "model": "ADV 160",
+    "code": "F-41-1",
+    "name": "WIRE HARNESS/FOB KEY(ADV160/AT)",
+    "pageNo": 123,
+    "source": "PC_K0WW_WEB.pdf",
+    "image": "ADV 160/F-41-1.png"
+  },
+  {
+    "machineId": "ad160000-0000-4000-8000-000000000160",
+    "model": "ADV 160",
+    "code": "F-42",
+    "name": "FRAME BODY",
+    "pageNo": 125,
+    "source": "PC_K0WW_WEB.pdf",
+    "image": "ADV 160/F-42.png"
+  },
+  {
+    "machineId": "ad160000-0000-4000-8000-000000000160",
+    "model": "ADV 160",
+    "code": "F-43",
+    "name": "RESERVE TANK",
+    "pageNo": 126,
+    "source": "PC_K0WW_WEB.pdf",
+    "image": "ADV 160/F-43.png"
+  },
+  {
+    "machineId": "ad160000-0000-4000-8000-000000000160",
+    "model": "ADV 160",
+    "code": "F-46",
+    "name": "TOOLS",
+    "pageNo": 127,
+    "source": "PC_K0WW_WEB.pdf",
+    "image": "ADV 160/F-46.png"
+  },
+  {
+    "machineId": "ad160000-0000-4000-8000-000000000160",
+    "model": "ADV 160",
+    "code": "F-47",
+    "name": "CAUTION LABEL",
+    "pageNo": 128,
+    "source": "PC_K0WW_WEB.pdf",
+    "image": "ADV 160/F-47.png"
+  },
+  {
+    "machineId": "ad160000-0000-4000-8000-000000000160",
+    "model": "ADV 160",
+    "code": "F-48",
+    "name": "MARK/EMBLEM",
+    "pageNo": 129,
+    "source": "PC_K0WW_WEB.pdf",
+    "image": "ADV 160/F-48.png"
+  },
+  {
+    "machineId": "crf15000-0000-4000-8000-000000000084",
+    "model": "CRF150L",
+    "code": "F-49",
+    "name": "CAUTION LABEL",
+    "pageNo": 87,
+    "source": "Katalog-Suku-Cadang-Honda-CRF150L-K84F.pdf",
+    "image": "CRF150L/F-49.png"
+  },
+  {
+    "machineId": "crf15000-0000-4000-8000-000000000084",
+    "model": "CRF150L",
+    "code": "F-50",
+    "name": "MARK(CRF150L-IN)",
+    "pageNo": 88,
+    "source": "Katalog-Suku-Cadang-Honda-CRF150L-K84F.pdf",
+    "image": "CRF150L/F-50.png"
+  },
+  {
+    "machineId": "be025000-0000-4000-8000-000000000025",
+    "model": "Beat PGM-FI",
+    "code": "F-47",
+    "name": "CAUTION LABEL",
+    "pageNo": 80,
+    "source": "Katalog-Suku-Cadang-Honda-BeAT-PGM-FI.pdf",
+    "image": "Beat PGM-FI/F-47.png"
+  },
+  {
+    "machineId": "be025000-0000-4000-8000-000000000025",
+    "model": "Beat PGM-FI",
+    "code": "F-48",
+    "name": "MARK/STRIPE",
+    "pageNo": 81,
+    "source": "Katalog-Suku-Cadang-Honda-BeAT-PGM-FI.pdf",
+    "image": "Beat PGM-FI/F-48.png"
+  },
+  {
+    "machineId": "96811071-5dd7-4a4c-b2d0-b124acd758d9",
+    "model": "Supra X 125 Karburator",
+    "code": "F-31",
+    "name": "FRAME BODY",
+    "pageNo": 85,
+    "source": "Katalog-Suku-Cadang-Honda-Supra-X-125-2.pdf",
+    "image": "Supra X 125 Karburator/F-31.png"
+  },
+  {
+    "machineId": "96811071-5dd7-4a4c-b2d0-b124acd758d9",
+    "model": "Supra X 125 Karburator",
+    "code": "F-32",
+    "name": "TOOLS",
+    "pageNo": 86,
+    "source": "Katalog-Suku-Cadang-Honda-Supra-X-125-2.pdf",
+    "image": "Supra X 125 Karburator/F-32.png"
+  },
+  {
+    "machineId": "96811071-5dd7-4a4c-b2d0-b124acd758d9",
+    "model": "Supra X 125 Karburator",
+    "code": "F-33",
+    "name": "MAIN PIPE COVER / LEG SHIELD",
+    "pageNo": 87,
+    "source": "Katalog-Suku-Cadang-Honda-Supra-X-125-2.pdf",
+    "image": "Supra X 125 Karburator/F-33.png"
+  },
+  {
+    "machineId": "96811071-5dd7-4a4c-b2d0-b124acd758d9",
+    "model": "Supra X 125 Karburator",
+    "code": "F-34",
+    "name": "CAUTION LABEL",
+    "pageNo": 91,
+    "source": "Katalog-Suku-Cadang-Honda-Supra-X-125-2.pdf",
+    "image": "Supra X 125 Karburator/F-34.png"
+  },
+  {
+    "machineId": "96811071-5dd7-4a4c-b2d0-b124acd758d9",
+    "model": "Supra X 125 Karburator",
+    "code": "F-35",
+    "name": "MARK / STRIPE SET",
+    "pageNo": 92,
+    "source": "Katalog-Suku-Cadang-Honda-Supra-X-125-2.pdf",
+    "image": "Supra X 125 Karburator/F-35.png"
+  },
+  {
+    "machineId": "bba8ad17-87db-4490-a72a-ca29cd0b8911",
+    "model": "CB150 Verza",
+    "code": "F-23-10",
+    "name": "REAR COWL",
+    "pageNo": 70,
+    "source": "Katalog-Suku-Cadang-Honda-CB150-Verza-K18H.pdf",
+    "image": "CB150 Verza/F-23-10.png"
+  },
+  {
+    "machineId": "bba8ad17-87db-4490-a72a-ca29cd0b8911",
+    "model": "CB150 Verza",
+    "code": "F-24",
+    "name": "SIDE COVER",
+    "pageNo": 71,
+    "source": "Katalog-Suku-Cadang-Honda-CB150-Verza-K18H.pdf",
+    "image": "CB150 Verza/F-24.png"
+  },
+  {
+    "machineId": "bba8ad17-87db-4490-a72a-ca29cd0b8911",
+    "model": "CB150 Verza",
+    "code": "F-34",
+    "name": "REAR FENDER",
+    "pageNo": 79,
+    "source": "Katalog-Suku-Cadang-Honda-CB150-Verza-K18H.pdf",
+    "image": "CB150 Verza/F-34.png"
+  },
+  {
+    "machineId": "bba8ad17-87db-4490-a72a-ca29cd0b8911",
+    "model": "CB150 Verza",
+    "code": "F-36",
+    "name": "TAILLIGHT",
+    "pageNo": 81,
+    "source": "Katalog-Suku-Cadang-Honda-CB150-Verza-K18H.pdf",
+    "image": "CB150 Verza/F-36.png"
+  },
+  {
+    "machineId": "bba8ad17-87db-4490-a72a-ca29cd0b8911",
+    "model": "CB150 Verza",
+    "code": "F-43",
+    "name": "HEADLIGHT STAY",
+    "pageNo": 86,
+    "source": "Katalog-Suku-Cadang-Honda-CB150-Verza-K18H.pdf",
+    "image": "CB150 Verza/F-43.png"
+  },
+  {
+    "machineId": "bba8ad17-87db-4490-a72a-ca29cd0b8911",
+    "model": "CB150 Verza",
+    "code": "F-48",
+    "name": "TOOL",
+    "pageNo": 87,
+    "source": "Katalog-Suku-Cadang-Honda-CB150-Verza-K18H.pdf",
+    "image": "CB150 Verza/F-48.png"
+  },
+  {
+    "machineId": "bba8ad17-87db-4490-a72a-ca29cd0b8911",
+    "model": "CB150 Verza",
+    "code": "F-49",
+    "name": "CAUTION LABEL",
+    "pageNo": 88,
+    "source": "Katalog-Suku-Cadang-Honda-CB150-Verza-K18H.pdf",
+    "image": "CB150 Verza/F-49.png"
+  },
+  {
+    "machineId": "bba8ad17-87db-4490-a72a-ca29cd0b8911",
+    "model": "CB150 Verza",
+    "code": "F-50",
+    "name": "MARK",
+    "pageNo": 89,
+    "source": "Katalog-Suku-Cadang-Honda-CB150-Verza-K18H.pdf",
+    "image": "CB150 Verza/F-50.png"
+  },
+  {
+    "machineId": "083d1a6d-4fd9-49a8-a326-4f28c4b9c5c8",
+    "model": "Supra GTR 150",
+    "code": "F-1",
+    "name": "HEADLIGHT",
+    "pageNo": 66,
+    "source": "Katalog-Suku-Cadang-Honda-Supra-GTR-K56W.pdf",
+    "image": "Supra GTR 150/F-1.png"
+  },
+  {
+    "machineId": "083d1a6d-4fd9-49a8-a326-4f28c4b9c5c8",
+    "model": "Supra GTR 150",
+    "code": "F-2-1",
+    "name": "METER(FS150FL)",
+    "pageNo": 67,
+    "source": "Katalog-Suku-Cadang-Honda-Supra-GTR-K56W.pdf",
+    "image": "Supra GTR 150/F-2-1.png"
+  },
+  {
+    "machineId": "083d1a6d-4fd9-49a8-a326-4f28c4b9c5c8",
+    "model": "Supra GTR 150",
+    "code": "F-3",
+    "name": "MIRROR",
+    "pageNo": 68,
+    "source": "Katalog-Suku-Cadang-Honda-Supra-GTR-K56W.pdf",
+    "image": "Supra GTR 150/F-3.png"
+  },
+  {
+    "machineId": "083d1a6d-4fd9-49a8-a326-4f28c4b9c5c8",
+    "model": "Supra GTR 150",
+    "code": "F-7-1",
+    "name": "HANDLE PIPE/HANDLE COVER(FS150FL)",
+    "pageNo": 71,
+    "source": "Katalog-Suku-Cadang-Honda-Supra-GTR-K56W.pdf",
+    "image": "Supra GTR 150/F-7-1.png"
+  },
+  {
+    "machineId": "083d1a6d-4fd9-49a8-a326-4f28c4b9c5c8",
+    "model": "Supra GTR 150",
+    "code": "F-10",
+    "name": "FRONT FENDER",
+    "pageNo": 73,
+    "source": "Katalog-Suku-Cadang-Honda-Supra-GTR-K56W.pdf",
+    "image": "Supra GTR 150/F-10.png"
+  },
+  {
+    "machineId": "083d1a6d-4fd9-49a8-a326-4f28c4b9c5c8",
+    "model": "Supra GTR 150",
+    "code": "F-23",
+    "name": "SEAT",
+    "pageNo": 84,
+    "source": "Katalog-Suku-Cadang-Honda-Supra-GTR-K56W.pdf",
+    "image": "Supra GTR 150/F-23.png"
+  },
+  {
+    "machineId": "083d1a6d-4fd9-49a8-a326-4f28c4b9c5c8",
+    "model": "Supra GTR 150",
+    "code": "F-23-10",
+    "name": "BODY COVER",
+    "pageNo": 85,
+    "source": "Katalog-Suku-Cadang-Honda-Supra-GTR-K56W.pdf",
+    "image": "Supra GTR 150/F-23-10.png"
+  },
+  {
+    "machineId": "083d1a6d-4fd9-49a8-a326-4f28c4b9c5c8",
+    "model": "Supra GTR 150",
+    "code": "F-34",
+    "name": "REAR FENDER",
+    "pageNo": 94,
+    "source": "Katalog-Suku-Cadang-Honda-Supra-GTR-K56W.pdf",
+    "image": "Supra GTR 150/F-34.png"
+  },
+  {
+    "machineId": "083d1a6d-4fd9-49a8-a326-4f28c4b9c5c8",
+    "model": "Supra GTR 150",
+    "code": "F-35-10",
+    "name": "FRONT WINKER",
+    "pageNo": 95,
+    "source": "Katalog-Suku-Cadang-Honda-Supra-GTR-K56W.pdf",
+    "image": "Supra GTR 150/F-35-10.png"
+  },
+  {
+    "machineId": "083d1a6d-4fd9-49a8-a326-4f28c4b9c5c8",
+    "model": "Supra GTR 150",
+    "code": "F-35-20",
+    "name": "REAR WINKER",
+    "pageNo": 96,
+    "source": "Katalog-Suku-Cadang-Honda-Supra-GTR-K56W.pdf",
+    "image": "Supra GTR 150/F-35-20.png"
+  },
+  {
+    "machineId": "083d1a6d-4fd9-49a8-a326-4f28c4b9c5c8",
+    "model": "Supra GTR 150",
+    "code": "F-36",
+    "name": "TAILLIGHT",
+    "pageNo": 97,
+    "source": "Katalog-Suku-Cadang-Honda-Supra-GTR-K56W.pdf",
+    "image": "Supra GTR 150/F-36.png"
+  },
+  {
+    "machineId": "083d1a6d-4fd9-49a8-a326-4f28c4b9c5c8",
+    "model": "Supra GTR 150",
+    "code": "F-44",
+    "name": "FRONT COVER/SIDE COVER",
+    "pageNo": 104,
+    "source": "Katalog-Suku-Cadang-Honda-Supra-GTR-K56W.pdf",
+    "image": "Supra GTR 150/F-44.png"
+  },
+  {
+    "machineId": "083d1a6d-4fd9-49a8-a326-4f28c4b9c5c8",
+    "model": "Supra GTR 150",
+    "code": "F-44-10",
+    "name": "MAIN PIPE COVER",
+    "pageNo": 106,
+    "source": "Katalog-Suku-Cadang-Honda-Supra-GTR-K56W.pdf",
+    "image": "Supra GTR 150/F-44-10.png"
+  },
+  {
+    "machineId": "083d1a6d-4fd9-49a8-a326-4f28c4b9c5c8",
+    "model": "Supra GTR 150",
+    "code": "F-48",
+    "name": "TOOLS",
+    "pageNo": 107,
+    "source": "Katalog-Suku-Cadang-Honda-Supra-GTR-K56W.pdf",
+    "image": "Supra GTR 150/F-48.png"
+  },
+  {
+    "machineId": "083d1a6d-4fd9-49a8-a326-4f28c4b9c5c8",
+    "model": "Supra GTR 150",
+    "code": "F-49",
+    "name": "CAUTION LABEL",
+    "pageNo": 108,
+    "source": "Katalog-Suku-Cadang-Honda-Supra-GTR-K56W.pdf",
+    "image": "Supra GTR 150/F-49.png"
+  },
+  {
+    "machineId": "083d1a6d-4fd9-49a8-a326-4f28c4b9c5c8",
+    "model": "Supra GTR 150",
+    "code": "F-50",
+    "name": "MARK/STRIPE(FS150FG)",
+    "pageNo": 109,
+    "source": "Katalog-Suku-Cadang-Honda-Supra-GTR-K56W.pdf",
+    "image": "Supra GTR 150/F-50.png"
+  },
+  {
+    "machineId": "083d1a6d-4fd9-49a8-a326-4f28c4b9c5c8",
+    "model": "Supra GTR 150",
+    "code": "F-50-3",
+    "name": "MARK/STRIPE(FS150FL)",
+    "pageNo": 110,
+    "source": "Katalog-Suku-Cadang-Honda-Supra-GTR-K56W.pdf",
+    "image": "Supra GTR 150/F-50-3.png"
+  },
+  {
+    "machineId": "mac1",
+    "model": "Revo FI 110",
+    "code": "E-1",
+    "name": "CYLINDER HEAD COVER",
+    "pageNo": 33,
+    "source": "REVO FI (K03) 2014 - SEKARANG.pdf",
+    "image": "Revo FI 110/E-1.png",
+    "assemblyId": "asm1",
+    "imageCode": "K03EE0100",
+    "sourceUrl": "https://nambomotor.com/katalog/CUB/REVO%20FI%20%28K03%29%202014%20-%20SEKARANG.pdf#page=33"
+  }
+]

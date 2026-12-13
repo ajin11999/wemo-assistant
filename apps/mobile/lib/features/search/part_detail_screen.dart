@@ -70,7 +70,7 @@ class _PartDetailScreenState extends State<PartDetailScreen> {
 
         ..._statusBanner(context, part),
 
-        _SectionTitle('Part numbers', count: part.numbers.length),
+        if (part.numbers.isNotEmpty) _SectionTitle('Part numbers', count: part.numbers.length),
         ...part.numbers.map((n) => _NumberTile(number: n, onTap: () => _copy(n.value))),
 
         if (part.colorVariants.isNotEmpty) ...[
@@ -146,7 +146,9 @@ class _PartDetailScreenState extends State<PartDetailScreen> {
           icon: Icons.verified,
           color: theme.colorScheme.primary,
           title: 'Current replacement',
-          subtitle: 'Use this part — the ones it interchanges with are obsolete.',
+          subtitle: part.numbers.isEmpty
+              ? 'Preferred substitute for the linked catalog parts.'
+              : 'Use this part — the ones it interchanges with are obsolete.',
         ),
       ];
     }
@@ -167,7 +169,7 @@ class _PartDetailScreenState extends State<PartDetailScreen> {
         _Banner(
           icon: Icons.info_outline,
           color: theme.colorScheme.tertiary,
-          title: 'Superseded — obsolete',
+          title: current.primaryNumber == null ? 'Preferred substitute' : 'Superseded — obsolete',
           subtitle: 'Current replacement: $label',
           onTap: () => _openPart(currentId),
         ),
@@ -180,11 +182,12 @@ class _PartDetailScreenState extends State<PartDetailScreen> {
     final theme = Theme.of(context);
     // "Obsolete" only reads true when the cluster has a designated current part
     // (this one or a sibling); otherwise the parts are simply interchangeable.
-    final hasCurrent = part.isCurrentReplacement || part.substitutes.any((o) => o.isCurrent);
+    final hasNumberedReplacement = (part.isCurrentReplacement && part.numbers.isNotEmpty) ||
+        part.substitutes.any((o) => o.isCurrent && o.primaryNumber != null);
     final String status;
     if (s.isCurrent) {
       status = 'Current replacement';
-    } else if (hasCurrent) {
+    } else if (hasNumberedReplacement) {
       status = 'Obsolete';
     } else {
       status = 'Interchangeable';

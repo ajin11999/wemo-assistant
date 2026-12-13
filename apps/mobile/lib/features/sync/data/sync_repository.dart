@@ -38,12 +38,34 @@ class SyncRepository {
     );
   }
 
-  /// Reset to a full sync (recovery / "force full sync").
-  Future<void> resetCursor() => saveCursor('0');
+  /// Track existing catalog IDs during a full pull. IDs the server returns are
+  /// removed from these sets. A failed pull leaves unvisited rows available offline.
+  Future<Map<String, Set<String>>> catalogIds() async {
+    final result = <String, Set<String>>{};
+    for (final entry in db.readOnlyCatalogTables.entries) {
+      final rows = await db.customSelect('SELECT id FROM ${entry.value.actualTableName}').get();
+      result[entry.key] = {for (final row in rows) row.read<String>('id')};
+    }
+    return result;
+  }
 
-  /// Wipe the mirrored catalog so a full sync rebuilds it from scratch,
-  /// discarding any orphan rows the delta feed can no longer tombstone.
-  Future<void> clearCatalog() => db.clearCatalog();
+  Future<void> finishFullSync(Map<String, Set<String>> unseen, String cursor) async {
+    await db.transaction(() async {
+      for (final entry in db.readOnlyCatalogTables.entries.toList().reversed) {
+        final ids = unseen[entry.key]?.toList();
+        if (ids == null) continue;
+        for (var start = 0; start < ids.length; start += 500) {
+          final chunk = ids.skip(start).take(500);
+          await db.customUpdate(
+            'DELETE FROM ${entry.value.actualTableName} WHERE id IN (${List.filled(chunk.length, '?').join(',')})',
+            variables: [for (final id in chunk) Variable<String>(id)],
+            updates: {entry.value},
+          );
+        }
+      }
+      await saveCursor(cursor);
+    });
+  }
 
   // --- Apply a page ---------------------------------------------------------
 

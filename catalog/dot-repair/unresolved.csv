@@ -1,0 +1,195 @@
+model,code,assembly_id,initial_state,dots_staged,reason,unresolved_known_refs
+ADV 160,E-3,cb60aab5-eb00-4c3f-af3e-530d176eb958,unmapped with items,26,Printed callout needs review on the source illustration,1 7 8
+ADV 160,F-12,d5931f96-3e56-4983-97d9-ad8cdc6d34a1,partially mapped,7,Printed callout needs review on the source illustration,7
+ADV 160,F-12-2,eb8ef197-10a0-4b10-8424-78ae8c4fdacc,partially mapped,41,Printed callout needs review on the source illustration,4
+ADV 160,F-40,c3e2c1ea-33d3-4f55-9c2b-567a9acd1db0,no item rows,2,Printed callout needs review on the source illustration,1 2 4 6 7 8
+ADV 160,F-41,230d21e6-df0a-452b-82b2-f6adf976ba17,no item rows,42,Printed callout needs review on the source illustration,1 2 3 4 9
+ADV 160,F-41-1,d963a2a0-7b64-41f8-bb88-26bacc74c4f8,no item rows,26,Printed callout needs review on the source illustration,1 3 4 5 7 45
+ADV 160,F-42,7442120f-9267-40c7-9f72-90788de89a97,no item rows,17,Printed callout needs review on the source illustration,1 3 4 7
+ADV 160,F-46,ac9c85db-ca7e-418f-906f-dca7d9be38de,no item rows,3,Printed callout needs review on the source illustration,1 4
+ADV 160,F-47,69a2a066-4eb3-49b3-a9c4-9b2c54d4578b,no item rows,2,Printed callout needs review on the source illustration,1 3 4
+ADV 160,F-48,ccc046b0-4373-4b8a-b615-738480d11046,no item rows,4,Printed callout needs review on the source illustration,1 4 5 7
+All New PCX 150,E-10,eccbd15d-7744-4c18-ba97-241962de253a,partially mapped,0,Printed callout needs review on the source illustration,2 5
+All New PCX 150,E-11,092cccb3-1f72-4be3-947b-7a42ab21d8d8,partially mapped,0,Printed callout needs review on the source illustration,1
+All New PCX 150,E-13,67e29a03-1e38-4bd2-8ae3-74f3c0667c5e,partially mapped,0,Printed callout needs review on the source illustration,1 7 8
+All New PCX 150,E-16,ac226799-bc31-4f51-a383-a858a1a535ef,partially mapped,0,Printed callout needs review on the source illustration,6
+All New PCX 150,E-17,5f0aab9c-d7ef-40ea-b404-096079726546,partially mapped,0,Printed callout needs review on the source illustration,
+All New PCX 150,E-19-20,ac968320-5c4b-47ca-b113-44105b233eda,partially mapped,0,Printed callout needs review on the source illustration,3
+All New PCX 150,E-20,a102a409-3d45-4a5e-9617-acca9feeaeac,partially mapped,0,Printed callout needs review on the source illustration,1 6
+All New PCX 150,E-3,7ee2eaa8-f532-4a98-8aa1-b52901b9cf43,partially mapped,3,Printed callout needs review on the source illustration,6 9 10 15 21 24 26 27
+All New PCX 150,E-5,c28e019e-82b2-4d52-acc8-5cce81163bd6,partially mapped,0,Printed callout needs review on the source illustration,9
+All New PCX 150,E-9,f8868ee9-e4db-42e6-9c72-97cedb40e0b0,partially mapped,0,Printed callout needs review on the source illustration,3 4 5 8 10
+All New PCX 150,F-10,76a791c7-d2ce-4fc0-9ca5-c1560d76d726,partially mapped,0,Printed callout needs review on the source illustration,3 11
+All New PCX 150,F-16,a667bfa1-fb64-4aad-964a-e7412a296e14,partially mapped,0,Printed callout needs review on the source illustration,8
+All New PCX 150,F-17,6384355d-8d70-44cb-b7a0-099c1114f779,partially mapped,0,Printed callout needs review on the source illustration,1 12 20
+All New PCX 150,F-22-30,c5654774-682b-4547-a76c-f25b6f7daf31,partially mapped,3,Printed callout needs review on the source illustration,1 10
+All New PCX 150,F-28,1764ca00-d705-45b9-8828-9c1f6f85977e,partially mapped,0,Printed callout needs review on the source illustration,17 18
+All New PCX 150,F-30,fe4c0544-2674-4f98-b7cb-f57bcb973189,partially mapped,0,Printed callout needs review on the source illustration,9
+All New PCX 150,F-35,fc957208-7f42-4329-85d1-fcd7da460619,partially mapped,0,Printed callout needs review on the source illustration,12
+All New PCX 150,F-38-10,696f72b1-8c7c-404d-a55c-bfccabd08555,partially mapped,0,Printed callout needs review on the source illustration,1 2
+All New PCX 150,F-39,0f78c178-6647-4aa8-9491-8a29a9b1a70b,partially mapped,0,Printed callout needs review on the source illustration,3 4 12
+All New PCX 150,F-41,94f798a4-982d-40b2-9f9c-e55e261093e6,partially mapped,0,Printed callout needs review on the source illustration,6
+All New PCX 150,F-47,c429dc66-b904-449f-8825-120784ebe7c2,partially mapped,0,Printed callout needs review on the source illustration,5
+All New PCX 150,F-48,17a5b67b-d56d-4eb7-8e13-35e79d4daf69,partially mapped,0,Printed callout needs review on the source illustration,4 5
+All New Vario 125 eSP,F-47,5e1b4a14-5503-4c84-b9a9-fb819da20237,no item rows,2,Printed callout needs review on the source illustration,1 2 3 4
+All New Vario 125 eSP,F-48,4df3ebfa-082a-424c-9dd0-d6756310c664,no item rows,3,Printed callout needs review on the source illustration,4 5
+Beat PGM-FI,F-47,9572a3a7-cca5-4a75-8549-5e8aa30a060e,no item rows,1,Printed callout needs review on the source illustration,1 2 4
+CB150 Verza,E-10,b4cd5f29-6e95-4a3d-b929-da54e3ccc4dc,partially mapped,0,Multiple item rows share this reference,1
+CB150 Verza,E-14,1f94cc65-85ed-4011-8b42-b40c61071c8d,no item rows,9,Printed callout needs review on the source illustration,1 4 5 7
+CB150 Verza,E-15,b3cbdff7-4287-42d5-888e-fe702036d05d,partially mapped,0,Printed callout needs review on the source illustration,7
+CB150 Verza,E-16,5545ed91-4da8-4232-9356-fe4fac3d1fd9,no item rows,1,Printed callout needs review on the source illustration,1 2 4 5 6 7 9
+CB150 Verza,E-17,5fdcf296-add3-43b2-b3b6-1fbb77dcc2ea,unmapped with items,26,Printed callout needs review on the source illustration,1 4 7
+CB150 Verza,E-2,e7115357-9c60-4ebc-8bce-e3d249cad937,unmapped with items,28,Printed callout needs review on the source illustration,4 11
+CB150 Verza,E-20,6db30be7-5a57-4889-8fbb-44a7640f760a,no item rows,8,Printed callout needs review on the source illustration,2 3 4 5 6 8 9
+CB150 Verza,E-6,6aa4936d-1d31-498f-8bc7-15bc1a480ce8,unmapped with items,1,Catalog item lacks a part description,2
+CB150 Verza,E-8,178177c7-60f5-4a31-bfb6-22227ce11eab,unmapped with items,10,Printed callout needs review on the source illustration,1 2 5 7 9
+CB150 Verza,E-9,35c539ab-8f32-489d-95ad-0b298396fcf2,unmapped with items,2,Printed callout needs review on the source illustration,1 2 3 5 7
+CB150 Verza,F-11,0ba92091-60d0-4321-9fae-28cd642dc23a,unmapped with items,1,Printed callout needs review on the source illustration,1
+CB150 Verza,F-14-20,1e8118c4-c2c8-47e6-a03b-18bc352ada5e,no item rows,4,Printed callout needs review on the source illustration,2 3 8
+CB150 Verza,F-14-40,afa30cf8-6524-4df9-806c-ecfd47d60545,no item rows,3,Printed callout needs review on the source illustration,1 2 3 9
+CB150 Verza,F-19-10,64242fd1-f5ec-48f8-9e62-e288b16f6ad9,unmapped with items,2,Printed callout needs review on the source illustration,1
+CB150 Verza,F-19-30,78e74e86-1497-4bc5-af9f-dea439bb1c31,unmapped with items,1,Printed callout needs review on the source illustration,1 17
+CB150 Verza,F-21,765b2c67-a4fb-45ce-b5c2-2d8dc0e2fb9d,no item rows,7,Printed callout needs review on the source illustration,8 9
+CB150 Verza,F-23,c4dccd79-20d4-4a33-97ee-2024b8e8eb04,unmapped with items,1,Printed callout needs review on the source illustration,1
+CB150 Verza,F-23-10,d4c81ea7-2b86-493d-b2e3-27e244763458,no item rows,3,Printed callout needs review on the source illustration,1
+CB150 Verza,F-24,4058b96b-0053-4ef8-8392-a289f84694d1,no item rows,2,Printed callout needs review on the source illustration,1 6
+CB150 Verza,F-25,228f4547-0770-4482-bb3f-c7b3c6fc16b3,unmapped with items,1,Printed callout needs review on the source illustration,1
+CB150 Verza,F-29,bd4a4d4b-1c4b-41ae-bdca-71d2ad183c2e,no item rows,9,Printed callout needs review on the source illustration,4
+CB150 Verza,F-30,c6b7d1ba-e318-4873-8fa9-86afae7e0621,no item rows,3,Printed callout needs review on the source illustration,6 8
+CB150 Verza,F-34,cae3ebe0-7cd4-43c5-94f9-8a2f80ec5167,no item rows,11,Printed callout needs review on the source illustration,1 7
+CB150 Verza,F-36,1f6241f8-1e5e-4e82-ac49-d761df1976d5,no item rows,5,Printed callout needs review on the source illustration,2 7
+CB150 Verza,F-39,ff475752-d19d-48db-9494-072b3207f873,no item rows,6,Printed callout needs review on the source illustration,7
+CB150 Verza,F-43,84c0fe61-9fae-423b-94f4-4335a6e84aa9,no item rows,1,Printed callout needs review on the source illustration,1 5
+CB150 Verza,F-49,8186a8eb-57eb-4e3d-888b-fd1bbd572ae2,no item rows,2,Printed callout needs review on the source illustration,1
+CB150 Verza,F-7,bb3520ba-e657-4044-b654-310826f988e5,unmapped with items,1,Printed callout needs review on the source illustration,1 17
+CB150R StreetFire,F-49,a0c7a865-6d37-4f05-b03a-b8e061be71b0,no item rows,3,Printed callout needs review on the source illustration,1 3 4
+CRF150L,F-49,ff7e54cb-351e-400a-889c-c297505e1d9b,no item rows,1,Printed callout needs review on the source illustration,1 2 4
+Gear 125 S - LNP125-I,02,2f34dc30-8208-45d2-a328-93e3acbdd853,partially mapped,0,Printed callout needs review on the source illustration,2 3 4 5 6
+Gear 125 S - LNP125-I,03,e00a254a-f138-45bb-bf3e-fdf9b167bf2d,unmapped with items,7,Printed callout needs review on the source illustration,1 2 3 4 7 11
+Gear 125 S - LNP125-I,04,644361a4-6398-4d82-a381-76600be27a1d,unmapped with items,7,Printed callout needs review on the source illustration,1 2 3 4 5 6 7 8 11
+Gear 125 S - LNP125-I,05,20c41180-4887-4be0-9fd7-ffdc179a9f73,unmapped with items,6,Printed callout needs review on the source illustration,1 3 4 5 6 7 8
+Gear 125 S - LNP125-I,07,0a5816f3-e801-43a0-9d98-5090b5a175d9,unmapped with items,26,Printed callout needs review on the source illustration,1 2 3 4 5 6 7 8 9 10 11 12 13 15 18 19 20 26 34
+Gear 125 S - LNP125-I,09,b84a4fd8-689c-40e5-8d5e-577a02d6b755,unmapped with items,40,Printed callout needs review on the source illustration,1 2 4 5 6 7 8 22 25 27 35
+Gear 125 S - LNP125-I,10,fd7b9fb9-0851-46fd-90c7-000e09aa9d45,no image,0,Locate the catalog image,
+Gear 125 S - LNP125-I,11,eb378e4b-ad19-4aa5-b06e-890ada0e36d7,unmapped with items,3,Printed callout needs review on the source illustration,1 2 4 5 7 8 9
+Gear 125 S - LNP125-I,12,d91f6b90-f173-4a69-b701-c633699410c9,unmapped with items,34,Printed callout needs review on the source illustration,1 2 3 4 5 6 9 15 22 23 31
+Gear 125 S - LNP125-I,13,30e2b96d-fd05-45f4-8f2b-840e8969fbca,no image,0,Locate the catalog image,
+Gear 125 S - LNP125-I,14,5eed6096-057c-42d2-b574-f1965e6f36d8,unmapped with items,10,Printed callout needs review on the source illustration,1 2 3 4 5 6 7 8 9 10 11
+Gear 125 S - LNP125-I,18,4b6bde8b-a34b-4e08-a921-cd938efc1e86,unmapped with items,23,Printed callout needs review on the source illustration,1 2 3 4 6 7 8 9 11 23 30 31 32 34 35
+Gear 125 S - LNP125-I,24,0642eecf-d88f-426f-b958-8fabed9d509d,unmapped with items,29,Printed callout needs review on the source illustration,2 4 7 11 12 22 30
+Gear 125 S - LNP125-I,28,db917bce-ce46-4b8f-b57e-5a7fee1c34f0,unmapped with items,6,Printed callout needs review on the source illustration,1
+New Vario 150,E-11,dc158245-d728-4922-8ae5-50790fb197c2,partially mapped,0,Printed callout needs review on the source illustration,1
+New Vario 150,E-13,1e9f7706-788e-4913-82bf-58ce4f442437,partially mapped,0,Printed callout needs review on the source illustration,1 8
+New Vario 150,E-14,6d3d94f5-58c5-4c87-a351-128e71cc6225,partially mapped,9,Printed callout needs review on the source illustration,7 10 26
+New Vario 150,E-16,2edb308b-129c-49d4-b7fa-42352ac9d4e9,partially mapped,0,Printed callout needs review on the source illustration,6
+New Vario 150,E-17,ba0248e5-b114-4eed-b0da-61fcd55c59e5,partially mapped,4,Printed callout needs review on the source illustration,22 23
+New Vario 150,E-2,63867922-8ef0-40d7-a183-6f5007418c06,partially mapped,0,Printed callout needs review on the source illustration,2
+New Vario 150,E-20,225e0d49-9be4-4ce7-8b0d-519772f00e9b,partially mapped,0,Printed callout needs review on the source illustration,1
+New Vario 150,E-22,74b62fee-5bcc-49b5-9cda-fae496f9dedd,partially mapped,0,Printed callout needs review on the source illustration,6 8 13
+New Vario 150,E-3,84a45cfd-fd10-433d-87c6-44d7f2b736f7,partially mapped,0,Printed callout needs review on the source illustration,4
+New Vario 150,E-5,22dea51e-d37f-4884-9abd-b766cbf12f88,partially mapped,0,Printed callout needs review on the source illustration,9
+New Vario 150,E-9,e99ab8bc-f9b6-4adb-b857-4ccaa9a3df46,partially mapped,0,Printed callout needs review on the source illustration,4
+New Vario 150,F-14,dbcd74f1-cfb8-4177-8192-000fdd643e34,partially mapped,0,Printed callout needs review on the source illustration,7
+New Vario 150,F-17,6e325c85-ec69-471f-b1eb-c1a9b4abbce4,partially mapped,0,Printed callout needs review on the source illustration,7 10
+New Vario 150,F-18,e224020f-c283-4f39-a57d-4985160152bc,partially mapped,0,Printed callout needs review on the source illustration,2 6
+New Vario 150,F-2,ac4b8f9c-32c9-4490-a1db-6649d8801e36,partially mapped,0,Printed callout needs review on the source illustration,2
+New Vario 150,F-20-40,47af7460-63a1-418a-aac2-b270e9bde5a0,partially mapped,0,Printed callout needs review on the source illustration,2
+New Vario 150,F-23,8e53f3b5-7945-4dcf-850e-c7dbdcb6d0e3,partially mapped,0,Printed callout needs review on the source illustration,2 3 4
+New Vario 150,F-24,d5e966e6-c381-4935-b9ee-8afc5fc215f6,partially mapped,0,Printed callout needs review on the source illustration,11 13
+New Vario 150,F-26,c3455dcc-35b2-4f29-af68-feaef7ee494d,partially mapped,0,Printed callout needs review on the source illustration,17
+New Vario 150,F-28,6f30f1fa-62ea-4818-97db-1a5708a9c078,partially mapped,0,Printed callout needs review on the source illustration,1 5 12
+New Vario 150,F-35,271e7406-d235-4cf6-950f-b2aaf33af383,partially mapped,0,Printed callout needs review on the source illustration,9 10
+New Vario 150,F-36,99259f63-59de-48b9-ae87-0507dd46d175,partially mapped,0,Printed callout needs review on the source illustration,4
+New Vario 150,F-37,37f91237-ddf0-400c-9a49-e760953fd397,partially mapped,0,Printed callout needs review on the source illustration,4
+New Vario 150,F-38,e26a4671-0168-4cda-a450-8d8ae7939467,partially mapped,0,Printed callout needs review on the source illustration,1
+New Vario 150,F-39,feb61492-4f60-4c86-b314-b9c70e46cd68,partially mapped,0,Printed callout needs review on the source illustration,2 7
+New Vario 150,F-41,d31a9330-e7c1-403b-9816-4ad18b14b33e,partially mapped,0,Printed callout needs review on the source illustration,6
+New Vario 150,F-47,70daaf1c-36fc-477b-9195-ccbee3cb54d8,partially mapped,0,Printed callout needs review on the source illustration,4 5 6 7
+New Vario 150,F-9,9d6c1975-4e99-4683-8e30-fcb0e692b082,partially mapped,0,Printed callout needs review on the source illustration,4
+PCX 160 2024,F-28,5150caeb-adb4-444e-9259-636319fdd7ed,unmapped with items,36,Printed callout needs review on the source illustration,17
+PCX 160 2024,F-41,d0f83455-a8cd-4d4b-8525-9a397b27043f,no item rows,23,Printed callout needs review on the source illustration,1 2 3 4
+PCX 160 2024,F-42,88f939b3-e7d8-4b0d-859e-482e231fdcc8,no item rows,20,Printed callout needs review on the source illustration,1 4 7
+PCX 160 2024,F-43,fde5304a-ec9f-4c12-b5d9-b857c8ebe787,no item rows,1,Printed callout needs review on the source illustration,1 2 4
+PCX 160 2024,F-46,a7caab21-dfc6-480d-a2bd-a005dd18c9d1,no item rows,3,Printed callout needs review on the source illustration,1 4
+PCX 160 2024,F-47,da2af5d2-67fb-41e2-b543-f00457a21f01,no item rows,1,Printed callout needs review on the source illustration,1 2 3
+PCX 160 2024,F-48,c8065165-33c5-40c3-96a2-33fab6bcc32d,no item rows,3,Printed callout needs review on the source illustration,1 4 5
+Revo 110,E-4,21fc1bc3-2ea2-4421-ab12-0746a7858277,partially mapped,0,Printed callout needs review on the source illustration,1 9 14
+Revo 110,F-1,a627cadb-b349-470b-b78c-0a8e2b41995c,partially mapped,0,Printed callout needs review on the source illustration,1
+Revo 110,F-2,b15bb118-ae4d-44d3-9bfc-ae64da943bd8,partially mapped,0,Printed callout needs review on the source illustration,16
+Revo 110,F-2-2,87054595-6124-468b-a434-59960a380038,no item rows,0,Image shows a parts table; locate the illustration,
+Revo 110,F-22,d0f85d75-b8eb-42cc-a93d-2cb784ca5689,partially mapped,0,Printed callout needs review on the source illustration,8 9
+Revo 110,F-24,45591bd4-92d4-4858-a668-6834b30abf74,partially mapped,0,Printed callout needs review on the source illustration,2 3 4 6 8
+Revo 110,F-4,37ad8582-5ddd-42c3-9334-39d12143b028,partially mapped,0,Printed callout needs review on the source illustration,6
+Revo 110,F-7,9c2f3a82-969f-4ec0-b291-d8dc996d225a,partially mapped,0,Printed callout needs review on the source illustration,4
+Revo 110,P-33,0e8a9be8-187c-440b-8f05-b4dce7bc2919,no item rows,10,Printed callout needs review on the source illustration,1 3 4 7 14 17
+Revo 110,P-55,dc9b859c-bc33-4b11-9515-245bebd3c587,no item rows,1,Printed callout needs review on the source illustration,7
+Revo 110,P-58,641a19f2-18c7-40d6-aa2a-01413a755f8f,no item rows,8,Printed callout needs review on the source illustration,5 11 14
+Revo 110,P-60,6b287246-f667-4214-9777-6cce017c74fb,no item rows,10,Printed callout needs review on the source illustration,8 9
+Revo 110,P-71,c1286c47-724b-40e4-87a3-b9cf0b9c1556,no item rows,2,Printed callout needs review on the source illustration,4
+Revo 110,P-75,78b5432d-7799-43a7-8829-b4a35a279a0e,no item rows,3,Printed callout needs review on the source illustration,4 5 7 8 9 11
+Revo 110,P-79,c111eb82-58d2-4641-b1c3-12e4a5fbc4af,no item rows,5,Printed callout needs review on the source illustration,3 4 6 7 9
+Revo 110,P-81,0be3d89f-07da-495c-85b0-91e68cf1a375,no item rows,5,Printed callout needs review on the source illustration,4 5 11 12
+Revo 110,P-84,69c9ba12-c7be-4ac4-8934-6d73d9f57f6c,no item rows,5,Printed callout needs review on the source illustration,8 11
+Revo 110,P-86,f392860f-b6cc-443f-afb3-7c8f9d81a898,no item rows,6,Printed callout needs review on the source illustration,6
+Revo 110,P-92,e3daf1fe-ff6f-49f5-adf1-efd3ce213881,no item rows,1,Printed callout needs review on the source illustration,1 5 7
+Revo 110,P-93,01c2f90e-84e9-4c84-a597-90241fc31e07,no item rows,0,Image shows a parts table; locate the illustration,10 11 12 13
+Revo FI 110,E-16,e6670632-e7c3-49cc-8131-324908b7160e,partially mapped,0,Multiple item rows share this reference,
+Revo FI 110,E-17,cbdcc320-fde7-474a-b3a6-c7e719aa0c28,partially mapped,7,Printed callout needs review on the source illustration,4 8
+Revo FI 110,E-7,6fe6bdb1-754f-42ef-8e72-1f8969b48d0a,partially mapped,1,Printed callout needs review on the source illustration,1
+Revo FI 110,F-19-10,d2196646-0a1f-4db7-ae06-86966a397421,partially mapped,0,Multiple item rows share this reference,13 21)
+Revo FI 110,F-19-30,b0da8f9f-7bc9-4264-9321-34469dcd3b4b,partially mapped,0,Multiple item rows share this reference,18)
+Revo FI 110,F-2,60cae404-6a03-41a8-bd4b-1d685fb8c260,partially mapped,0,Multiple item rows share this reference,1 2 13
+Revo FI 110,F-2,60cae404-6a03-41a8-bd4b-1d685fb8c260,partially mapped,0,Printed callout needs review on the source illustration,3
+Revo FI 110,F-23,7a2f301d-6154-41c4-9da0-b4029a9931ca,partially mapped,0,Multiple item rows share this reference,1
+Revo FI 110,F-25,e76da91f-23e4-4bf2-9b3d-084a34cc032a,partially mapped,0,Printed callout needs review on the source illustration,1
+Revo FI 110,F-29,1072b2d1-e9eb-4f40-94d5-b947526f2513,partially mapped,0,Printed callout needs review on the source illustration,15
+Revo FI 110,F-30,eddd6faa-793d-4054-9206-7e46fcf65f22,partially mapped,0,Printed callout needs review on the source illustration,1
+Revo FI 110,F-32,edf7cab1-9379-4ba8-a2ea-ba968ff74547,partially mapped,0,Printed callout needs review on the source illustration,6
+Scoopy K2FP,E-17,29af742a-e8b7-4ccc-ba16-89e4530e295b,partially mapped,11,Multiple item rows share this reference,6 7 10 11 13 14 15
+Scoopy K2FP,E-17,29af742a-e8b7-4ccc-ba16-89e4530e295b,partially mapped,11,Printed callout needs review on the source illustration,26
+Scoopy K2FP,E-19-20,208911cf-19dc-4657-9814-d0da82e7abb4,partially mapped,13,Printed callout needs review on the source illustration,19) 24
+Scoopy K2FP,E-4,1b326c07-5502-4e12-aeb5-8bead11e1e74,partially mapped,0,Multiple item rows share this reference,"8,9 10"
+Supra GTR 150,E-17,fadae137-cf62-4566-a4d3-ee90ff507da9,partially mapped,0,Multiple item rows share this reference,22
+Supra GTR 150,E-3,8d82135d-1355-422e-9ae5-71c337922f7c,partially mapped,0,Multiple item rows share this reference,1 9 10 14 14)
+Supra GTR 150,E-6,467382b3-6618-4564-b433-341c2cc9fe0f,partially mapped,0,Printed callout needs review on the source illustration,1
+Supra GTR 150,F-1,9f6776a6-e5ed-44c4-aada-b646ca12759a,no item rows,1,Printed callout needs review on the source illustration,4
+Supra GTR 150,F-10,bfb664e6-5d04-45c4-be97-04dd2334d94c,no item rows,1,Printed callout needs review on the source illustration,4 6
+Supra GTR 150,F-23,8bc63b2b-bec6-4b8f-a0ca-11cc601f79d2,no item rows,6,Printed callout needs review on the source illustration,1 4 7
+Supra GTR 150,F-27,f74c46be-815a-43a6-afe2-9e0919ab7d9f,unmapped with items,10,Printed callout needs review on the source illustration,1 2 3 4 5 7 9 10 11 17
+Supra GTR 150,F-29,5e0796c0-1f68-4a5f-a78a-10137931a032,unmapped with items,3,Printed callout needs review on the source illustration,1
+Supra GTR 150,F-3,a25ae4aa-2ae3-4b2a-8ef6-6931ee4f4797,no item rows,1,Printed callout needs review on the source illustration,1 3
+Supra GTR 150,F-32,45181534-2143-48a2-b997-de07c3205482,unmapped with items,1,Printed callout needs review on the source illustration,1
+Supra GTR 150,F-33,98611032-459b-407c-9c32-c16dbd48f535,unmapped with items,1,Printed callout needs review on the source illustration,1 3
+Supra GTR 150,F-34,6eb2a56c-6c17-42be-8954-77f11447f194,no item rows,4,Printed callout needs review on the source illustration,1 4
+Supra GTR 150,F-35-20,44d6c224-4dc5-4de7-828b-fa3824b27c11,no item rows,2,Printed callout needs review on the source illustration,4
+Supra GTR 150,F-36,5214585f-4eac-460d-9194-a0f731f4c5dd,no item rows,3,Printed callout needs review on the source illustration,1 4 5
+Supra GTR 150,F-37,c36955a1-88ea-43a2-b2c7-f7b62b43c62b,unmapped with items,2,Printed callout needs review on the source illustration,1
+Supra GTR 150,F-39,b902407b-2ceb-4df7-adf4-87aa66ab9985,unmapped with items,2,Multiple item rows share this reference,1
+Supra GTR 150,F-41,f4e03b4d-b27e-4f55-8d1a-4d07841b4ca9,unmapped with items,5,Printed callout needs review on the source illustration,1 2
+Supra GTR 150,F-48,ed61869a-adb6-4c2a-baad-496c851bcb93,no item rows,2,Printed callout needs review on the source illustration,1 2 4 12 13 15
+Supra GTR 150,F-50,6469bfb4-f277-4029-819d-d66399f619d6,no item rows,2,Printed callout needs review on the source illustration,6 7
+Supra GTR 150,F-7-1,4a5224fa-852a-474a-93c1-d196e304755f,no item rows,6,Printed callout needs review on the source illustration,6 7 9
+Supra X 125 FI,F-14-40,8fbe10e0-ffa2-4747-a6cc-5ec2bc24fe24,partially mapped,10,Printed callout needs review on the source illustration,1 4
+Supra X 125 Karburator,E-4,c7227f24-ad42-46df-b279-5225da16432d,partially mapped,0,Printed callout needs review on the source illustration,7 8 9 10
+Supra X 125 Karburator,E-9,e8e38499-aabe-4c2e-abdd-7c6815d337f6,partially mapped,0,Printed callout needs review on the source illustration,13
+Supra X 125 Karburator,F-13,a5cd6349-a4b7-4ac2-992d-8984a96da722,unmapped with items,33,Printed callout needs review on the source illustration,29
+Supra X 125 Karburator,F-17,cdd03d72-9552-4010-85f1-0c3bf514b669,unmapped with items,20,Printed callout needs review on the source illustration,18
+Supra X 125 Karburator,F-18,cd150aa1-e9e8-4d1f-beba-10f83b6ee4f3,unmapped with items,17,Printed callout needs review on the source illustration,12
+Supra X 125 Karburator,F-21,08e8b599-eee0-4c96-830e-40b80386cb93,unmapped with items,20,Printed callout needs review on the source illustration,9
+Supra X 125 Karburator,F-30,c39eb6d9-5a7c-4d0d-bc70-1e48f193c2be,unmapped with items,25,Printed callout needs review on the source illustration,1 4
+Supra X 125 Karburator,F-31,7a724f04-46bb-4cc6-a78b-1c0f4cfadf9b,no item rows,1,Printed callout needs review on the source illustration,1 2 3 4 5 6 7 13
+Supra X 125 Karburator,F-32,0bc642ea-bbed-4715-bad6-4aa46f3de3a8,no item rows,10,Printed callout needs review on the source illustration,4
+Supra X 125 Karburator,F-33,c7e891cd-45f7-46ee-972a-b653204fb57a,no item rows,41,Printed callout needs review on the source illustration,1 7
+Supra X 125 Karburator,F-34,c1433981-413c-41a0-ae60-76f38faa4158,no item rows,2,Printed callout needs review on the source illustration,1 2 3 4 5 7 9
+Supra X 125 Karburator,F-35,b5bcfd28-5d89-4825-b354-df96233b416b,no item rows,0,Illustration has leader lines without printed reference numbers,
+Tiger Revo,E-5,475cb2cb-72c2-473a-9bf4-b3d3907a4d4a,unmapped with items,17,Printed callout needs review on the source illustration,1 3 4 5
+Tiger Revo,F-26,d0fb74c4-7d6f-4683-bfb1-6cd2ab6ff13b,partially mapped,0,Printed callout needs review on the source illustration,6
+Vario 125 2025,F-47,8aa25985-07c2-4841-8e09-4223a5464e7a,no item rows,1,Printed callout needs review on the source illustration,1 3 4
+Vario 125 2025,F-48,5236e27b-a56b-49dc-825b-3ad2269aac8b,no item rows,9,Printed callout needs review on the source illustration,1 4 7
+Vario 125 2025,F-48-1,968c00f9-32d0-4e83-abe9-d35a7a57db38,no item rows,10,Printed callout needs review on the source illustration,4
+Vario 160 / Vario Evo 160,E-6,4e350ba1-2ec6-4c9e-8774-bb80e87be1a7,unmapped with items,4,Printed callout needs review on the source illustration,1 2 3 4 5 8
+Vario 160 / Vario Evo 160,F-18,43e526e8-4859-48ee-86b4-a2f3485f4a3f,partially mapped,0,Printed callout needs review on the source illustration,14 15
+Vario 160 / Vario Evo 160,F-46,87824b6d-a76b-4295-bcbc-01e076b20c38,no item rows,3,Printed callout needs review on the source illustration,1 4
+Vario 160 / Vario Evo 160,F-47,009553ab-f359-40fa-b92b-c7f8c5a6fe5f,no item rows,1,Printed callout needs review on the source illustration,1 2 3 4 5
+Vario 160 / Vario Evo 160,F-47-1,8da1024c-8f36-4aa9-b9aa-44a062118ade,no item rows,1,Printed callout needs review on the source illustration,1 2 4 5
+Vario 160 / Vario Evo 160,F-48,f6973b21-70df-4dc8-93fb-88f1f1caa789,no item rows,13,Printed callout needs review on the source illustration,1 2 7

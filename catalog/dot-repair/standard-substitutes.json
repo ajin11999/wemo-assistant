@@ -1,0 +1,1147 @@
+[
+ {
+  "category": "Bearing",
+  "name": "Bearing \\ 6001",
+  "parts": [
+   {
+    "partId": "cf418ef7-aac2-4296-b6ca-a9cd012af06b",
+    "catalogName": "BEARING, RADIAL BALL, 6001"
+   }
+  ],
+  "customPartId": "2c604e81-4b72-5371-80a8-34fe3b7012db"
+ },
+ {
+  "category": "Bearing",
+  "name": "Bearing \\ 6200",
+  "parts": [
+   {
+    "partId": "493c900b-2c5d-4306-8efb-105454968328",
+    "catalogName": "BEARING, RADIAL BALL, 6200"
+   }
+  ],
+  "customPartId": "286177f4-7383-5732-b29e-bc4cfc155c51"
+ },
+ {
+  "category": "Bearing",
+  "name": "Bearing \\ 6201",
+  "parts": [
+   {
+    "partId": "0e407a97-25e8-43e5-a63e-f89b54b8dec9",
+    "catalogName": "BEARING, RADIAL BALL, 6201"
+   }
+  ],
+  "customPartId": "8a977557-061a-5a37-801e-50ff2f18b67c"
+ },
+ {
+  "category": "Bearing",
+  "name": "Bearing \\ 6201 U",
+  "parts": [
+   {
+    "partId": "2dbebbf4-85e0-4e99-9b79-129b2ab8f5e4",
+    "catalogName": "BEARING, RADIAL BALL, 6201U"
+   }
+  ],
+  "customPartId": "5e6b3e65-2a9d-5aef-addb-256bc91ee42b"
+ },
+ {
+  "category": "Bearing",
+  "name": "Bearing \\ 6201 UU",
+  "parts": [
+   {
+    "partId": "12422719-80c9-4736-8c3a-9b43b4344caa",
+    "catalogName": "BEARING, RADIAL BALL, 6201UU"
+   }
+  ],
+  "customPartId": "bb10fa47-d641-5e4c-b3f7-cc02dd1dbaf3"
+ },
+ {
+  "category": "Bearing",
+  "name": "Bearing \\ 6202 U",
+  "parts": [
+   {
+    "partId": "c0658689-48e7-46f1-9011-e3bf40b98415",
+    "catalogName": "BEARING, RADIAL BALL, 6202U"
+   }
+  ],
+  "customPartId": "a2b0ed43-32fa-5d0f-a828-0074c9289cdf"
+ },
+ {
+  "category": "Bearing",
+  "name": "Bearing \\ 6203",
+  "parts": [
+   {
+    "partId": "9324fe70-a09e-4f89-a930-6dff61f490ec",
+    "catalogName": "BEARING, RADIAL BALL, 6203"
+   },
+   {
+    "partId": "04b36927-ff7d-43a2-868e-6f600835d582",
+    "catalogName": "BEARING, RADIAL BALL, 6203"
+   }
+  ],
+  "customPartId": "09b701c7-4614-57f9-a086-d1715e56dfae"
+ },
+ {
+  "category": "Bearing",
+  "name": "Bearing \\ 6203 U",
+  "parts": [
+   {
+    "partId": "c5402604-d93a-4ffe-ad8a-8ff6a0eb95d9",
+    "catalogName": "BEARING, RADIAL BALL, 6203U"
+   }
+  ],
+  "customPartId": "cde0e8a9-6719-5e8d-88f7-6926de8d8453"
+ },
+ {
+  "category": "Bearing",
+  "name": "Bearing \\ 6204",
+  "parts": [
+   {
+    "partId": "3c72840b-735b-4485-9abb-c050da489ca0",
+    "catalogName": "BEARING, RADIAL BALL, 6204"
+   }
+  ],
+  "customPartId": "1bff3c61-05ef-504b-8fb6-241dd6b40b87"
+ },
+ {
+  "category": "Bearing",
+  "name": "Bearing \\ 6301",
+  "parts": [
+   {
+    "partId": "c9720104-c9e4-4a85-8090-e1e5c476d200",
+    "catalogName": "BEARING, RADIAL BALL, 6301"
+   }
+  ],
+  "customPartId": "62772e5a-799d-52ea-a558-fc5b68b77c08"
+ },
+ {
+  "category": "Bearing",
+  "name": "Bearing \\ 6301 U",
+  "parts": [
+   {
+    "partId": "6215755f-66d6-4563-b3e4-98e3d7889b85",
+    "catalogName": "BEARING, RADIAL BALL, 6301U"
+   }
+  ],
+  "customPartId": "5f3e2b81-efe0-5fd1-a1d5-8c2d7da1f92c"
+ },
+ {
+  "category": "Bearing",
+  "name": "Bearing \\ 6301 UU",
+  "parts": [
+   {
+    "partId": "0eff884e-1efc-4535-8cf5-621dfb4afc65",
+    "catalogName": "BEARING, RADIAL BALL, 6301UU"
+   }
+  ],
+  "customPartId": "b1acf6da-d336-5701-92bd-68f5197d30bf"
+ },
+ {
+  "category": "Bearing",
+  "name": "Bearing \\ 6302",
+  "parts": [
+   {
+    "partId": "aca6fff8-ff7d-4b17-85c2-5ba1e189f001",
+    "catalogName": "BEARING, RADIAL BALL, 6302"
+   }
+  ],
+  "customPartId": "db556fdc-606c-5850-903b-e879dcf56321"
+ },
+ {
+  "category": "Bearing",
+  "name": "Bearing \\ 6302 U",
+  "parts": [
+   {
+    "partId": "ca540188-21a0-4a4f-93e0-c403fd48613e",
+    "catalogName": "BEARING, RADIAL BALL, 6302U"
+   }
+  ],
+  "customPartId": "8039eea8-2e18-5174-9ce9-7d55d34803ee"
+ },
+ {
+  "category": "Bearing",
+  "name": "Bearing \\ 6303 UU",
+  "parts": [
+   {
+    "partId": "f8d26599-3718-4cc6-ae4b-f6aac0441518",
+    "catalogName": "BEARING, RADIAL BALL, 6303UU"
+   }
+  ],
+  "customPartId": "f0095315-db24-5ce5-b2fa-3177c43d23bd"
+ },
+ {
+  "category": "Flange bolt",
+  "name": "Flange Bolt M10x110",
+  "parts": [
+   {
+    "partId": "f7c4f5c5-6610-463a-84af-e0f5264625f0",
+    "catalogName": "BOLT, FLANGE, 10X110"
+   }
+  ],
+  "customPartId": "f9875f98-8edb-5618-a3c1-0f517e89084c"
+ },
+ {
+  "category": "Flange bolt",
+  "name": "Flange Bolt M10x120",
+  "parts": [
+   {
+    "partId": "90951200-57bc-496a-b935-ae101b1cb439",
+    "catalogName": "BOLT, FLANGE, 10X120"
+   }
+  ],
+  "customPartId": "9efaeb08-41b7-5bdd-a865-67bfd63d0565"
+ },
+ {
+  "category": "Flange bolt",
+  "name": "Flange Bolt M10x130",
+  "parts": [
+   {
+    "partId": "aba2baf0-3c8c-42d7-8376-e6188ec88ce9",
+    "catalogName": "BOLT, FLANGE, 10X130"
+   }
+  ],
+  "customPartId": "23bf0447-0456-5337-8929-9c2e126f2881"
+ },
+ {
+  "category": "Flange bolt",
+  "name": "Flange Bolt M10x25",
+  "parts": [
+   {
+    "partId": "d3395e20-309c-406b-9a34-9868d6906237",
+    "catalogName": "BOLT, FLANGE, 10X25"
+   }
+  ],
+  "customPartId": "61ff6cf2-8ead-553f-bbc3-5b22b8bbbf71"
+ },
+ {
+  "category": "Flange bolt",
+  "name": "Flange Bolt M10x30",
+  "parts": [
+   {
+    "partId": "5e051faa-6a06-4321-84ce-ebc75e0ebe7a",
+    "catalogName": "BOLT, FLANGE, 10X30"
+   },
+   {
+    "partId": "12d0b776-3352-4f49-9ea3-5d62a08b6a8c",
+    "catalogName": "BOLT, FLANGE, 10X30"
+   }
+  ],
+  "customPartId": "377269ea-9b3a-5ce8-90a8-66eb8f23f1a7"
+ },
+ {
+  "category": "Flange bolt",
+  "name": "Flange Bolt M10x35",
+  "parts": [
+   {
+    "partId": "e8575977-1918-412d-a950-cddda2b42dd9",
+    "catalogName": "BOLT, FLANGE, 10X35"
+   }
+  ],
+  "customPartId": "462ddc97-22e0-5246-9c6e-9dba5244b7a4"
+ },
+ {
+  "category": "Flange bolt",
+  "name": "Flange Bolt M10x38",
+  "parts": [
+   {
+    "partId": "3f218e15-0b99-4ded-8aab-79f23d0805f2",
+    "catalogName": "BOLT, FLANGE, 10X38"
+   }
+  ],
+  "customPartId": "38741354-bbb6-5abe-8894-27488ccc9c3d"
+ },
+ {
+  "category": "Flange bolt",
+  "name": "Flange Bolt M10x40",
+  "parts": [
+   {
+    "partId": "c290020d-0b43-4f72-afa1-ff329549aeef",
+    "catalogName": "BOLT, FLANGE, 10X40"
+   },
+   {
+    "partId": "0123cbe0-0c8d-44b4-855d-b9574c06943b",
+    "catalogName": "BOLT, FLANGE, 10X40"
+   },
+   {
+    "partId": "eb25700c-074a-4164-9add-bf0f2c46c265",
+    "catalogName": "BOLT, FLANGE, 10X40"
+   }
+  ],
+  "customPartId": "788237bb-53b3-54f4-90be-be59087ab9c4"
+ },
+ {
+  "category": "Flange bolt",
+  "name": "Flange Bolt M10x45",
+  "parts": [
+   {
+    "partId": "a3e77cf5-8976-4d6f-a758-e1e2c199e3cb",
+    "catalogName": "BOLT, FLANGE, 10X45"
+   },
+   {
+    "partId": "3bc1016a-cdf8-4bea-a360-3f40587c0ce9",
+    "catalogName": "BOLT, FLANGE, 10X45"
+   },
+   {
+    "partId": "62ba059e-f4ee-45d8-8ef1-542bca693b70",
+    "catalogName": "BOLT, FLANGE, 10X45"
+   }
+  ],
+  "customPartId": "a7e2a032-d056-5425-8108-8fa52489d1c1"
+ },
+ {
+  "category": "Flange bolt",
+  "name": "Flange Bolt M10x55",
+  "parts": [
+   {
+    "partId": "fbb169aa-7237-4469-8d2f-a5334ad7d644",
+    "catalogName": "BOLT, FLANGE, 10X55"
+   }
+  ],
+  "customPartId": "db51ccc7-dcb0-5676-8f19-d6b10bb7953a"
+ },
+ {
+  "category": "Flange bolt",
+  "name": "Flange Bolt M10x65",
+  "parts": [
+   {
+    "partId": "a8bdccb7-2814-4859-8232-8cf148e37007",
+    "catalogName": "BOLT, FLANGE, 10X65"
+   }
+  ],
+  "customPartId": "22956aca-ae49-5e4e-aa2c-be18878e34cf"
+ },
+ {
+  "category": "Flange bolt",
+  "name": "Flange Bolt M6x10",
+  "parts": [
+   {
+    "partId": "c124c31c-93b5-43d0-9a33-8e61b14a1336",
+    "catalogName": "BOLT, FLANGE, 6X10"
+   },
+   {
+    "partId": "46e406d0-db60-4a91-a7c2-75791621d4c4",
+    "catalogName": "BOLT, FLANGE, 6X10"
+   },
+   {
+    "partId": "f7b18108-10ad-4f50-ba2d-6cd490492580",
+    "catalogName": "BOLT, FLANGE, 6X10"
+   },
+   {
+    "partId": "412578b3-0093-47c2-a1d5-4b88d17d28c8",
+    "catalogName": "BOLT, FLANGE, 6X10"
+   },
+   {
+    "partId": "6bc4aaa8-a71a-4835-8e9d-a4ae6362f16a",
+    "catalogName": "BOLT, FLANGE, 6X10"
+   }
+  ],
+  "customPartId": "b651553f-8aed-58ac-a7a9-d5c24e64e4ff"
+ },
+ {
+  "category": "Flange bolt",
+  "name": "Flange Bolt M6x100",
+  "parts": [
+   {
+    "partId": "045f96b0-31d1-4689-8e20-0491f66e8a31",
+    "catalogName": "BOLT, FLANGE, 6X100"
+   },
+   {
+    "partId": "a7125bbf-445f-4413-ad84-ded2965fe8f1",
+    "catalogName": "BOLT, FLANGE, 6X100"
+   }
+  ],
+  "customPartId": "f035e2b3-bdda-5294-bd6c-8fdf69e490a0"
+ },
+ {
+  "category": "Flange bolt",
+  "name": "Flange Bolt M6x105",
+  "parts": [
+   {
+    "partId": "0b8a3ed9-41f8-4e1f-a442-9ee072382fab",
+    "catalogName": "BOLT, FLANGE, 6X105"
+   },
+   {
+    "partId": "e270f15b-522b-4a50-95d6-118502c9a746",
+    "catalogName": "BOLT, FLANGE, 6X105"
+   }
+  ],
+  "customPartId": "6904a666-99b1-5a6c-a406-fcea07db40ed"
+ },
+ {
+  "category": "Flange bolt",
+  "name": "Flange Bolt M6x110",
+  "parts": [
+   {
+    "partId": "c5ad187c-8681-4119-8c43-7c58ae5a4908",
+    "catalogName": "BOLT, FLANGE, 6X110"
+   }
+  ],
+  "customPartId": "764b2f3a-9f2a-5e0d-92e3-720b8c799f2c"
+ },
+ {
+  "category": "Flange bolt",
+  "name": "Flange Bolt M6x115",
+  "parts": [
+   {
+    "partId": "107737db-2a25-4922-9de5-444103787d4a",
+    "catalogName": "BOLT, FLANGE, 6X115"
+   }
+  ],
+  "customPartId": "0611449e-0b22-534f-b7af-a459a6203c94"
+ },
+ {
+  "category": "Flange bolt",
+  "name": "Flange Bolt M6x12",
+  "parts": [
+   {
+    "partId": "0007b025-260a-4581-94ad-432592b13eba",
+    "catalogName": "BOLT, FLANGE, 6X12"
+   },
+   {
+    "partId": "33401804-5199-46d7-8bcd-063c280b3429",
+    "catalogName": "BOLT, FLANGE, 6X12"
+   },
+   {
+    "partId": "f58837c6-43e5-4f71-98a8-f586a456eb8f",
+    "catalogName": "BOLT, FLANGE, 6X12"
+   },
+   {
+    "partId": "7157fc9a-7ce9-4143-a2ff-a81edee6c192",
+    "catalogName": "BOLT, FLANGE, 6X12"
+   },
+   {
+    "partId": "d1c0dcf8-03b1-4f62-b229-5dc6a05b1651",
+    "catalogName": "BOLT, FLANGE, 6X12"
+   },
+   {
+    "partId": "72d1212d-ae45-48cf-8384-792ca2faf1f6",
+    "catalogName": "BOLT, FLANGE, 6X12"
+   }
+  ],
+  "customPartId": "8603c466-ebd4-5444-96c4-872dd62cea01"
+ },
+ {
+  "category": "Flange bolt",
+  "name": "Flange Bolt M6x130",
+  "parts": [
+   {
+    "partId": "41091037-e895-4a89-837b-4fe3449eb3d0",
+    "catalogName": "BOLT, FLANGE, 6X130"
+   }
+  ],
+  "customPartId": "c93dcc7e-48dc-5f70-9033-bb69afbb166b"
+ },
+ {
+  "category": "Flange bolt",
+  "name": "Flange Bolt M6x14",
+  "parts": [
+   {
+    "partId": "ec2859e3-407e-4fac-bd73-a39e0ef06633",
+    "catalogName": "BOLT, FLANGE, 6X14"
+   },
+   {
+    "partId": "f61bd6c2-154b-46cc-b8d9-804b352cf506",
+    "catalogName": "BOLT, FLANGE, 6X14"
+   },
+   {
+    "partId": "29625b23-bd3a-4095-99e8-562e638c8066",
+    "catalogName": "BOLT, FLANGE, 6X14"
+   },
+   {
+    "partId": "9102264c-35da-411c-8c0b-a7d6fd2e3b97",
+    "catalogName": "BOLT, FLANGE, 6X14"
+   }
+  ],
+  "customPartId": "95462a69-b1a6-5a35-88ce-724c3a5c409f"
+ },
+ {
+  "category": "Flange bolt",
+  "name": "Flange Bolt M6x16",
+  "parts": [
+   {
+    "partId": "572d8f03-8bb4-439b-9885-d1bdb5f44e39",
+    "catalogName": "BOLT, FLANGE, 6X16"
+   },
+   {
+    "partId": "27254848-8156-4475-9760-dbf439a25ce8",
+    "catalogName": "BOLT, FLANGE, 6X16"
+   },
+   {
+    "partId": "f6d7a1f4-7bf0-4710-886a-134dad25efe5",
+    "catalogName": "BOLT, FLANGE, 6X16"
+   },
+   {
+    "partId": "0f1558a3-c811-4c62-a09f-9f5556629958",
+    "catalogName": "BOLT, FLANGE, 6X16"
+   },
+   {
+    "partId": "4efaf854-1e5f-4a4e-9417-f1d297c477c0",
+    "catalogName": "BOLT, FLANGE, 6X16"
+   },
+   {
+    "partId": "aeaaa937-8995-480c-acfd-ed7f7c8df94f",
+    "catalogName": "BOLT, FLANGE, 6X16"
+   },
+   {
+    "partId": "ef09df29-fbe0-4d1e-ae08-edf85a13c6cf",
+    "catalogName": "BOLT, FLANGE, 6X16"
+   }
+  ],
+  "customPartId": "9b249318-a249-5414-9f3e-a146d68892ac"
+ },
+ {
+  "category": "Flange bolt",
+  "name": "Flange Bolt M6x18",
+  "parts": [
+   {
+    "partId": "1f8d6589-ca49-44b9-8333-73c9bfab3631",
+    "catalogName": "BOLT, FLANGE, 6X18"
+   },
+   {
+    "partId": "7b58f539-56ee-4987-aacc-f4a6b2c9ac4d",
+    "catalogName": "BOLT, FLANGE, 6X18"
+   },
+   {
+    "partId": "79909940-8fc6-4de3-b4e7-3b4078bf7bf5",
+    "catalogName": "BOLT, FLANGE, 6X18"
+   },
+   {
+    "partId": "558cb90c-f320-4ec7-bc76-e355d91304cb",
+    "catalogName": "BOLT, FLANGE, 6X18"
+   },
+   {
+    "partId": "fc8cb50c-cb96-4d21-8623-ea4071c196b0",
+    "catalogName": "BOLT, FLANGE, 6X18"
+   }
+  ],
+  "customPartId": "ebbf69a2-7978-5981-be2d-f50c3b2842ea"
+ },
+ {
+  "category": "Flange bolt",
+  "name": "Flange Bolt M6x20",
+  "parts": [
+   {
+    "partId": "fdf922c1-db20-40bd-a5eb-6ba0304d1f10",
+    "catalogName": "BOLT, FLANGE, 6X20"
+   },
+   {
+    "partId": "38954011-de1d-4074-880b-9f3eb9eff820",
+    "catalogName": "BOLT, FLANGE, 6X20"
+   },
+   {
+    "partId": "0d1f2c8e-fe03-4994-a053-0d3456d44945",
+    "catalogName": "BOLT, FLANGE, 6X20"
+   },
+   {
+    "partId": "a75971ec-9e83-4024-b324-b07fb0fd7192",
+    "catalogName": "BOLT, FLANGE, 6X20"
+   }
+  ],
+  "customPartId": "73a7a8eb-79d6-5fe6-821c-7a32e57941c3"
+ },
+ {
+  "category": "Flange bolt",
+  "name": "Flange Bolt M6x22",
+  "parts": [
+   {
+    "partId": "798c862d-b946-47de-a87e-dff5326d7e3b",
+    "catalogName": "BOLT, FLANGE, 6X22"
+   },
+   {
+    "partId": "f8b97462-078b-4709-bf6b-bc56e778c5b5",
+    "catalogName": "BOLT, FLANGE, 6X22"
+   },
+   {
+    "partId": "092116f5-691d-4124-a79d-9390b81172b7",
+    "catalogName": "BOLT, FLANGE, 6X22"
+   },
+   {
+    "partId": "f5547efe-5c30-4a0e-9939-46c9323b52c6",
+    "catalogName": "BOLT, FLANGE, 6X22"
+   },
+   {
+    "partId": "7ef42db0-c8f7-4b52-badc-04026526d657",
+    "catalogName": "BOLT, FLANGE, 6X22"
+   },
+   {
+    "partId": "3337de0a-0d96-484d-b8c0-e62b59e8f173",
+    "catalogName": "BOLT, FLANGE, 6X22"
+   }
+  ],
+  "customPartId": "8444449d-2c41-5d57-91ed-2710956d56f0"
+ },
+ {
+  "category": "Flange bolt",
+  "name": "Flange Bolt M6x25",
+  "parts": [
+   {
+    "partId": "f75951f7-b72b-47eb-ac08-68b9c377132d",
+    "catalogName": "BOLT, FLANGE, 6X25"
+   },
+   {
+    "partId": "e02c1b0c-fa84-48dc-bf91-347ed7f9c07c",
+    "catalogName": "BOLT, FLANGE, 6X25"
+   },
+   {
+    "partId": "c3fee7b3-88a7-482b-b94f-94221b6c9b21",
+    "catalogName": "BOLT, FLANGE, 6X25"
+   }
+  ],
+  "customPartId": "e4035340-e880-5276-bfc4-26dc7b4d1df5"
+ },
+ {
+  "category": "Flange bolt",
+  "name": "Flange Bolt M6x28",
+  "parts": [
+   {
+    "partId": "345f6499-7138-4ec1-87e0-ead5f1a2488e",
+    "catalogName": "BOLT, FLANGE, 6X28"
+   },
+   {
+    "partId": "8f752441-b27f-44ad-97ca-47c9110717c3",
+    "catalogName": "BOLT, FLANGE, 6X28"
+   },
+   {
+    "partId": "d7f870b3-3548-4ad1-8796-1c81e7d9bd6b",
+    "catalogName": "BOLT, FLANGE, 6X28"
+   },
+   {
+    "partId": "5ade657d-77a7-45ce-bda4-6ff3efbbafa4",
+    "catalogName": "BOLT, FLANGE, 6X28"
+   }
+  ],
+  "customPartId": "06f216b0-e680-55f6-a9c4-234f8dc3a09d"
+ },
+ {
+  "category": "Flange bolt",
+  "name": "Flange Bolt M6x30",
+  "parts": [
+   {
+    "partId": "ee1bb8d1-e876-4b9a-a422-e84fd4a83cd5",
+    "catalogName": "BOLT, FLANGE, 6X30"
+   },
+   {
+    "partId": "6d6e565b-aa6f-4acc-bf8c-1bd74337f8ec",
+    "catalogName": "BOLT, FLANGE, 6X30"
+   }
+  ],
+  "customPartId": "b014dadd-b1f4-5152-b92d-d21da4897c4c"
+ },
+ {
+  "category": "Flange bolt",
+  "name": "Flange Bolt M6x32",
+  "parts": [
+   {
+    "partId": "3aa81848-a40d-4a4d-bf28-24f274cfd13b",
+    "catalogName": "BOLT, FLANGE, 6X32"
+   },
+   {
+    "partId": "194337c1-525d-4213-8a7f-ea7369334a7e",
+    "catalogName": "BOLT, FLANGE, 6X32"
+   }
+  ],
+  "customPartId": "37b5216e-4af9-54f5-a403-6250dac88948"
+ },
+ {
+  "category": "Flange bolt",
+  "name": "Flange Bolt M6x35",
+  "parts": [
+   {
+    "partId": "bcbc4988-dc64-4481-9105-f4a5d38ca9c7",
+    "catalogName": "BOLT, FLANGE, 6X35"
+   },
+   {
+    "partId": "31658da1-885c-41b8-916d-fe863ebb7142",
+    "catalogName": "BOLT, FLANGE, 6X35"
+   }
+  ],
+  "customPartId": "87cf83da-1617-5782-bd77-e838d9239597"
+ },
+ {
+  "category": "Flange bolt",
+  "name": "Flange Bolt M6x38",
+  "parts": [
+   {
+    "partId": "d1fda130-5e3e-4f80-adfe-d45b0b4c3154",
+    "catalogName": "BOLT, FLANGE, 6X38"
+   },
+   {
+    "partId": "c9f0c311-e5ce-4a1f-a896-802c6ffd072a",
+    "catalogName": "BOLT, FLANGE, 6X38"
+   }
+  ],
+  "customPartId": "1b4aff20-3c35-5786-8565-57eacb07a597"
+ },
+ {
+  "category": "Flange bolt",
+  "name": "Flange Bolt M6x40",
+  "parts": [
+   {
+    "partId": "d736a594-873a-4917-b73a-355f49238c1d",
+    "catalogName": "BOLT, FLANGE, 6X40"
+   },
+   {
+    "partId": "7c65867a-5f69-475c-840d-742fb36be897",
+    "catalogName": "BOLT, FLANGE, 6X40"
+   }
+  ],
+  "customPartId": "43a58de2-dcaa-5b29-a2cd-01c784234c41"
+ },
+ {
+  "category": "Flange bolt",
+  "name": "Flange Bolt M6x45",
+  "parts": [
+   {
+    "partId": "c1a3b72c-cbdb-45b2-97f5-fe89e00e5540",
+    "catalogName": "BOLT, FLANGE, 6X45"
+   },
+   {
+    "partId": "4eabe990-2bf3-4abb-85cb-1eccbee4c07b",
+    "catalogName": "BOLT, FLANGE, 6X45"
+   }
+  ],
+  "customPartId": "257dda69-79b5-5ea6-a568-fc6bb725b7bc"
+ },
+ {
+  "category": "Flange bolt",
+  "name": "Flange Bolt M6x50",
+  "parts": [
+   {
+    "partId": "322c98b1-8c62-4c7f-99ea-63938052a7e1",
+    "catalogName": "BOLT, FLANGE, 6X50"
+   },
+   {
+    "partId": "b23813e9-e8e5-47cd-aafb-957ea46b5b55",
+    "catalogName": "BOLT, FLANGE, 6X50"
+   }
+  ],
+  "customPartId": "2f43f522-1bb8-52d3-9172-d4d393dfe946"
+ },
+ {
+  "category": "Flange bolt",
+  "name": "Flange Bolt M6x55",
+  "parts": [
+   {
+    "partId": "d9a6e416-5bc4-44fe-959b-471d3ac4839f",
+    "catalogName": "BOLT, FLANGE, 6X55"
+   },
+   {
+    "partId": "93c31e9b-fa93-464d-9904-970516c48d9e",
+    "catalogName": "BOLT, FLANGE, 6X55"
+   }
+  ],
+  "customPartId": "0eaebfce-2ffd-55aa-bfbb-1b53bd0fc2e3"
+ },
+ {
+  "category": "Flange bolt",
+  "name": "Flange Bolt M6x60",
+  "parts": [
+   {
+    "partId": "4c137b17-6a38-47bd-bbdd-b1366d26199a",
+    "catalogName": "BOLT, FLANGE, 6X60"
+   },
+   {
+    "partId": "93ea2615-4956-41c8-b531-aa7ff75601db",
+    "catalogName": "BOLT, FLANGE, 6X60"
+   }
+  ],
+  "customPartId": "c5964366-b7f6-5b63-b565-f1919fb6e4be"
+ },
+ {
+  "category": "Flange bolt",
+  "name": "Flange Bolt M6x65",
+  "parts": [
+   {
+    "partId": "e898ed62-9d67-4560-92e7-4808cb39bf2b",
+    "catalogName": "BOLT, FLANGE, 6X65"
+   },
+   {
+    "partId": "144389cc-e6a0-4205-834a-ff1ad60dc2cc",
+    "catalogName": "BOLT, FLANGE, 6X65"
+   }
+  ],
+  "customPartId": "90154743-3eaf-5fce-bc1f-7e58614f4799"
+ },
+ {
+  "category": "Flange bolt",
+  "name": "Flange Bolt M6x70",
+  "parts": [
+   {
+    "partId": "d4634c79-dffc-4ece-b109-6b2357663935",
+    "catalogName": "BOLT, FLANGE, 6X70"
+   },
+   {
+    "partId": "efc6266b-ae31-40d0-98ee-7de8e8b18190",
+    "catalogName": "BOLT, FLANGE, 6X70"
+   }
+  ],
+  "customPartId": "c472101a-2c36-5f69-8d3d-fb9f05355aa1"
+ },
+ {
+  "category": "Flange bolt",
+  "name": "Flange Bolt M6x75",
+  "parts": [
+   {
+    "partId": "034bd45f-e9b6-4b7c-8f52-d99dde25c72b",
+    "catalogName": "BOLT, FLANGE, 6X75"
+   }
+  ],
+  "customPartId": "1c51c177-94ea-56b6-bc42-a262e7855560"
+ },
+ {
+  "category": "Flange bolt",
+  "name": "Flange Bolt M6x8",
+  "parts": [
+   {
+    "partId": "2ab79ad9-0b24-4a74-b853-f52a56f63e4d",
+    "catalogName": "BOLT, FLANGE, 6X8"
+   },
+   {
+    "partId": "3fb8cf1c-fd74-4476-ac6f-77ab314fc525",
+    "catalogName": "BOLT, FLANGE, 6X8"
+   },
+   {
+    "partId": "dabfb8ca-9fc6-4e5b-8a3c-6aebdcaf30c6",
+    "catalogName": "BOLT, FLANGE, 6X8"
+   },
+   {
+    "partId": "a40c3f71-32d8-4c63-9739-efc85e954e62",
+    "catalogName": "BOLT, FLANGE, 6X8"
+   }
+  ],
+  "customPartId": "e32b3d7a-c7ac-54f5-920b-9a51818d634c"
+ },
+ {
+  "category": "Flange bolt",
+  "name": "Flange Bolt M6x80",
+  "parts": [
+   {
+    "partId": "53fc5681-ee35-4813-9d11-0c5ef0cb1ef7",
+    "catalogName": "BOLT, FLANGE, 6X80"
+   },
+   {
+    "partId": "55872b44-756c-44e4-b6a5-1f8bd3b7b662",
+    "catalogName": "BOLT, FLANGE, 6X80"
+   }
+  ],
+  "customPartId": "cf4c37e5-9d6f-5b62-aa38-01d2f704b0ed"
+ },
+ {
+  "category": "Flange bolt",
+  "name": "Flange Bolt M6x85",
+  "parts": [
+   {
+    "partId": "44335d4d-f3fd-48c7-b45a-cdc54902d794",
+    "catalogName": "BOLT, FLANGE, 6X85"
+   },
+   {
+    "partId": "f5e9cce3-7d3f-4bd5-a05b-e2c33d475bb1",
+    "catalogName": "BOLT, FLANGE, 6X85"
+   },
+   {
+    "partId": "361113cf-df90-4c7f-a123-ef597861b585",
+    "catalogName": "BOLT, FLANGE, 6X85"
+   }
+  ],
+  "customPartId": "48be25e1-4f79-5ef0-b32c-7d02a44e4f9e"
+ },
+ {
+  "category": "Flange bolt",
+  "name": "Flange Bolt M6x90",
+  "parts": [
+   {
+    "partId": "37de87d8-92b4-4704-b93d-4a3289607189",
+    "catalogName": "BOLT, FLANGE, 6X90"
+   },
+   {
+    "partId": "cea4ca69-66ae-43d0-b647-6f097c6edef3",
+    "catalogName": "BOLT, FLANGE, 6X90"
+   }
+  ],
+  "customPartId": "a46616c7-7edd-5203-917b-d0579b0d2c9e"
+ },
+ {
+  "category": "Flange bolt",
+  "name": "Flange Bolt M6x95",
+  "parts": [
+   {
+    "partId": "e9924cfa-553b-4bea-bbd9-fd6989d7d1f5",
+    "catalogName": "BOLT, FLANGE, 6X95"
+   },
+   {
+    "partId": "e99bb504-fbec-405a-9ae9-ae58b98a4a70",
+    "catalogName": "BOLT, FLANGE, 6x95"
+   }
+  ],
+  "customPartId": "e4a9fb76-c853-5775-b2e9-8835debd7c9e"
+ },
+ {
+  "category": "Flange bolt",
+  "name": "Flange Bolt M8x12",
+  "parts": [
+   {
+    "partId": "21650898-72bc-468c-a7c7-57a83a08516c",
+    "catalogName": "BOLT, FLANGE, 8X12"
+   },
+   {
+    "partId": "0b445b8c-00e6-4dc5-b96c-cbca9a6092b6",
+    "catalogName": "BOLT, FLANGE, 8X12"
+   }
+  ],
+  "customPartId": "57c49335-89af-5b88-8d8b-b649a1443aa5"
+ },
+ {
+  "category": "Flange bolt",
+  "name": "Flange Bolt M8x14",
+  "parts": [
+   {
+    "partId": "57e87572-a930-4a98-8b49-b8653080f8e4",
+    "catalogName": "BOLT, FLANGE, 8X14"
+   },
+   {
+    "partId": "850121d0-0254-46fe-a659-39422abfe3e2",
+    "catalogName": "BOLT, FLANGE, 8X14"
+   }
+  ],
+  "customPartId": "84fa4cef-f719-5dcf-b24f-0845c9f6e5cb"
+ },
+ {
+  "category": "Flange bolt",
+  "name": "Flange Bolt M8x16",
+  "parts": [
+   {
+    "partId": "53190667-2f80-47f8-a1ea-5887433db677",
+    "catalogName": "BOLT, FLANGE, 8X16"
+   }
+  ],
+  "customPartId": "bc31fd70-d3a7-573d-8cec-1437a010d6d2"
+ },
+ {
+  "category": "Flange bolt",
+  "name": "Flange Bolt M8x18",
+  "parts": [
+   {
+    "partId": "1c976986-79a0-4712-bbcd-e85375e42e72",
+    "catalogName": "BOLT, FLANGE, 8X18"
+   },
+   {
+    "partId": "ea155ec1-983e-4c14-9372-1ca7e5049e66",
+    "catalogName": "BOLT, FLANGE, 8X18"
+   }
+  ],
+  "customPartId": "962dda02-7a02-5710-812e-26b79051a58e"
+ },
+ {
+  "category": "Flange bolt",
+  "name": "Flange Bolt M8x20",
+  "parts": [
+   {
+    "partId": "11a138b8-7ccf-47a7-b766-ea2fe7db0b12",
+    "catalogName": "BOLT, FLANGE, 8X20"
+   },
+   {
+    "partId": "0da4de84-c6cb-4951-9395-9fd24aea47b1",
+    "catalogName": "BOLT, FLANGE, 8X20"
+   }
+  ],
+  "customPartId": "128c31c2-59bb-5c0a-b81e-f7c081d8135f"
+ },
+ {
+  "category": "Flange bolt",
+  "name": "Flange Bolt M8x22",
+  "parts": [
+   {
+    "partId": "2c17f7a3-4321-4982-88e5-6ebbdeeaa597",
+    "catalogName": "BOLT, FLANGE, 8X22"
+   }
+  ],
+  "customPartId": "ede373c6-0e6c-59f0-8da5-5d2398eb683e"
+ },
+ {
+  "category": "Flange bolt",
+  "name": "Flange Bolt M8x25",
+  "parts": [
+   {
+    "partId": "fccff1a1-377f-4588-bc6e-f3337276bad5",
+    "catalogName": "BOLT, FLANGE, 8X25"
+   },
+   {
+    "partId": "4b0fe2fa-36fa-42a3-a2c5-dfe426b8a865",
+    "catalogName": "BOLT, FLANGE, 8X25"
+   },
+   {
+    "partId": "aecd00ab-2643-464c-b4a3-f425a3b5183e",
+    "catalogName": "BOLT, FLANGE, 8X25"
+   }
+  ],
+  "customPartId": "acf7bd0e-446b-54bf-96ea-4e93a25b32fa"
+ },
+ {
+  "category": "Flange bolt",
+  "name": "Flange Bolt M8x28",
+  "parts": [
+   {
+    "partId": "4f722f53-058d-440c-af44-3725d83c94f0",
+    "catalogName": "BOLT, FLANGE, 8X28"
+   },
+   {
+    "partId": "c4a64a95-965d-465f-87a1-99eed3ebd447",
+    "catalogName": "BOLT, FLANGE, 8X28"
+   }
+  ],
+  "customPartId": "019529f8-5631-5f1f-b6e0-5e6f3ea50036"
+ },
+ {
+  "category": "Flange bolt",
+  "name": "Flange Bolt M8x30",
+  "parts": [
+   {
+    "partId": "9dd4dccc-d050-42ee-8c11-4868669b514a",
+    "catalogName": "BOLT, FLANGE, 8X30"
+   },
+   {
+    "partId": "9434e242-b057-446a-a278-99a3d4314615",
+    "catalogName": "BOLT, FLANGE, 8X30"
+   },
+   {
+    "partId": "48460461-c504-4140-af81-b7de735d1e9d",
+    "catalogName": "BOLT, FLANGE, 8X30"
+   }
+  ],
+  "customPartId": "c8c60120-ac50-5a4b-be9c-d7a94533f8c0"
+ },
+ {
+  "category": "Flange bolt",
+  "name": "Flange Bolt M8x32",
+  "parts": [
+   {
+    "partId": "fab2a5ca-67f3-490c-b31d-f9376faedea8",
+    "catalogName": "BOLT, FLANGE, 8X32"
+   },
+   {
+    "partId": "501e8e6b-3ae6-4ac8-904a-76caa95a3a15",
+    "catalogName": "BOLT, FLANGE, 8X32"
+   },
+   {
+    "partId": "b23eaa0a-abe1-4993-93ed-2bc8cba66500",
+    "catalogName": "BOLT, FLANGE, 8X32"
+   }
+  ],
+  "customPartId": "83d347f7-69ce-54f0-b771-0731a4695f12"
+ },
+ {
+  "category": "Flange bolt",
+  "name": "Flange Bolt M8x35",
+  "parts": [
+   {
+    "partId": "d16b7d6d-a690-4b73-aa8c-1d9e62d72eb0",
+    "catalogName": "BOLT, FLANGE, 8X35"
+   },
+   {
+    "partId": "ca86efac-6a82-45f5-9349-55e09b97e0ae",
+    "catalogName": "BOLT, FLANGE, 8X35"
+   }
+  ],
+  "customPartId": "5d397a3e-9172-5487-90e9-12451e9a2e40"
+ },
+ {
+  "category": "Flange bolt",
+  "name": "Flange Bolt M8x40",
+  "parts": [
+   {
+    "partId": "22494b50-3708-43d5-bf67-8e893ba89113",
+    "catalogName": "BOLT, FLANGE, 8X40"
+   },
+   {
+    "partId": "329267d3-bb38-4206-8e09-34cc9ba46630",
+    "catalogName": "BOLT, FLANGE, 8X40"
+   },
+   {
+    "partId": "7d8756b2-019f-4557-af09-78e9d660c294",
+    "catalogName": "BOLT, FLANGE, 8X40"
+   }
+  ],
+  "customPartId": "13736df6-e55f-5f66-918a-85e38cd196a0"
+ },
+ {
+  "category": "Flange bolt",
+  "name": "Flange Bolt M8x45",
+  "parts": [
+   {
+    "partId": "be1fc4be-2ed5-4f92-ba1c-623897f644ad",
+    "catalogName": "BOLT, FLANGE, 8X45"
+   },
+   {
+    "partId": "9a88e89d-5c8d-4b03-b556-abe2f14f7170",
+    "catalogName": "BOLT, FLANGE, 8X45"
+   },
+   {
+    "partId": "874866ea-fb4e-4b1c-9ed0-12fcc503e4b1",
+    "catalogName": "BOLT, FLANGE, 8X45"
+   }
+  ],
+  "customPartId": "b62ecb03-8354-556d-9e43-659059e3b2a0"
+ },
+ {
+  "category": "Flange bolt",
+  "name": "Flange Bolt M8x50",
+  "parts": [
+   {
+    "partId": "a75053a5-fe1f-45a5-a9e8-c200b40f16a0",
+    "catalogName": "BOLT, FLANGE, 8X50"
+   }
+  ],
+  "customPartId": "3677ce84-7fc0-5d32-a553-06cf1758cbde"
+ },
+ {
+  "category": "Flange bolt",
+  "name": "Flange Bolt M8x55",
+  "parts": [
+   {
+    "partId": "12d0b843-37c5-48a2-96fd-100a761e4c22",
+    "catalogName": "BOLT, FLANGE, 8X55"
+   },
+   {
+    "partId": "3715cf4b-a2d4-401c-b001-d41d97822cb7",
+    "catalogName": "BOLT, FLANGE, 8X55"
+   }
+  ],
+  "customPartId": "d78d2053-f7bc-5aa7-924b-2761d900400b"
+ },
+ {
+  "category": "Flange bolt",
+  "name": "Flange Bolt M8x65",
+  "parts": [
+   {
+    "partId": "9f9f0c3a-6df0-4ef9-8b0b-dd797eb59fd2",
+    "catalogName": "BOLT, FLANGE, 8X65"
+   }
+  ],
+  "customPartId": "9f562783-3d68-56b7-9310-eff663a9cf62"
+ },
+ {
+  "category": "Flange bolt",
+  "name": "Flange Bolt M8x70",
+  "parts": [
+   {
+    "partId": "a0033d66-999d-4247-bd04-6c4818b1469c",
+    "catalogName": "BOLT, FLANGE, 8X70"
+   },
+   {
+    "partId": "5d701106-784b-4d8e-9abe-576160750058",
+    "catalogName": "BOLT, FLANGE, 8X70"
+   }
+  ],
+  "customPartId": "b93801b2-c984-5754-af79-430be000c75a"
+ },
+ {
+  "category": "Flange bolt",
+  "name": "Flange Bolt M8x85",
+  "parts": [
+   {
+    "partId": "2d9fa709-a8d9-472f-8f8b-7c9391ad5864",
+    "catalogName": "BOLT, FLANGE, 8X85"
+   }
+  ],
+  "customPartId": "0b41e135-7207-59d3-8331-ad1d1bed8763"
+ }
+]

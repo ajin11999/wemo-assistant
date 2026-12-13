@@ -1,3 +1,4 @@
+// For local, candidate-based dot review, see catalog/dot-repair/README.md.
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';

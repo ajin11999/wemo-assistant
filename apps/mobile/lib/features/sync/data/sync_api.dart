@@ -76,7 +76,14 @@ class SyncApi {
       throw SyncApiException('bad JSON from $uri ($e)');
     }
 
-    final rawTables = (body['tables'] as Map<String, dynamic>? ?? const {});
+    final rawTables = body['tables'];
+    final nextCursor = body['cursor'];
+    final hasMore = body['hasMore'];
+    if (rawTables is! Map<String, dynamic> || hasMore is! bool ||
+        (nextCursor is! int && nextCursor is! String) || '$nextCursor'.isEmpty ||
+        (hasMore && '$nextCursor' == cursor)) {
+      throw SyncApiException('Incomplete sync page from $uri');
+    }
     final tables = <String, List<Map<String, dynamic>>>{
       for (final entry in rawTables.entries)
         entry.key: (entry.value as List<dynamic>).cast<Map<String, dynamic>>(),
@@ -84,8 +91,8 @@ class SyncApi {
 
     return SyncPage(
       // cursor is a bare number on the terminal page, an opaque string mid-session.
-      cursor: '${body['cursor']}',
-      hasMore: body['hasMore'] as bool? ?? false,
+      cursor: '$nextCursor',
+      hasMore: hasMore,
       tables: tables,
     );
   }

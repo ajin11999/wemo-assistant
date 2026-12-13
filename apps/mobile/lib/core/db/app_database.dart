@@ -76,22 +76,12 @@ class AppDatabase extends _$AppDatabase {
     'maintenanceItems': maintenanceItems,
   };
 
-  /// Wipe every mirrored catalog table so a full sync can rebuild from scratch.
-  ///
-  /// Used by "force full sync": the delta feed only drops a local row when it
-  /// pulls a `deletedAt` tombstone, so rows hard-deleted on the master before
-  /// tombstoning was in place (e.g. old balloon dots) leave orphans a cursor-0
-  /// re-pull never learns to remove. Clearing first guarantees the replica ends
-  /// up with exactly what the master currently holds. `syncStates` is left
-  /// alone — the caller resets the cursor separately. Children are deleted
-  /// before parents (reverse insert order) to respect any FK constraints.
-  Future<void> clearCatalog() async {
-    await transaction(() async {
-      for (final table in syncTables.values.toList().reversed) {
-        await customStatement('DELETE FROM ${table.actualTableName}');
-      }
-    });
-  }
+  /// The server owns these tables. CRM rows can have unsent local changes.
+  Map<String, TableInfo> get readOnlyCatalogTables => Map.of(syncTables)
+    ..remove('customers')
+    ..remove('customerVehicles')
+    ..remove('maintenanceRecords')
+    ..remove('maintenanceItems');
 
   /// Live row count per mirrored table (soft-deleted rows are already removed).
   Future<Map<String, int>> tableCounts() async {

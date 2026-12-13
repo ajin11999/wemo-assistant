@@ -19,7 +19,7 @@ class DiagramView extends StatefulWidget {
     super.key,
     required this.image,
     required this.aspectRatio,
-    required this.dots,
+    required this.items,
     required this.onTapDot,
     this.selectedItemId,
     this.dimmedItemIds = const {},
@@ -29,15 +29,15 @@ class DiagramView extends StatefulWidget {
 
   final File image;
   final double aspectRatio;
-  final List<DiagramDot> dots;
-  final ValueChanged<DiagramDot> onTapDot;
+  final List<DiagramItem> items;
+  final ValueChanged<DiagramItem> onTapDot;
   final String? selectedItemId;
 
   /// Positions greyed out because they don't apply to the active fitment.
   /// Still tappable, so the clerk can see why.
   final Set<String> dimmedItemIds;
 
-  final DiagramDot? focusDot;
+  final Offset? focusDot;
   final int focusTick;
 
   @override
@@ -76,10 +76,10 @@ class _DiagramViewState extends State<DiagramView> {
   /// so the view never pans past the (scaled) viewport edges. The dot's scene
   /// position accounts for the letterbox offset ([dx],[dy]) of the fitted image.
   void _focusOn(
-      DiagramDot dot, double w, double h, double dx, double dy, double boxW, double boxH) {
+      Offset dot, double w, double h, double dx, double dy, double boxW, double boxH) {
     const s = _focusScale;
-    final sceneX = dx + dot.x * w;
-    final sceneY = dy + dot.y * h;
+    final sceneX = dx + dot.dx * w;
+    final sceneY = dy + dot.dy * h;
     final tx = (boxW / 2 - sceneX * s).clamp(boxW - boxW * s, 0.0);
     final ty = (boxH / 2 - sceneY * s).clamp(boxH - boxH * s, 0.0);
     _transform.value = Matrix4.identity()
@@ -146,20 +146,21 @@ class _DiagramViewState extends State<DiagramView> {
                       return Stack(
                         clipBehavior: Clip.none,
                         children: [
-                          for (final dot in widget.dots)
-                            Positioned(
-                              left: dx + dot.x * w - _DotMarker.hitRadius,
-                              top: dy + dot.y * h - _DotMarker.hitRadius,
-                              child: Transform.scale(
-                                scale: 1 / zoom,
-                                child: _DotMarker(
-                                  label: dot.refNo,
-                                  selected: dot.itemId == widget.selectedItemId,
-                                  dimmed: widget.dimmedItemIds.contains(dot.itemId),
-                                  onTap: () => widget.onTapDot(dot),
+                          for (final item in widget.items)
+                            for (final dot in item.centers)
+                              Positioned(
+                                left: dx + dot.dx * w - _DotMarker.hitRadius,
+                                top: dy + dot.dy * h - _DotMarker.hitRadius,
+                                child: Transform.scale(
+                                  scale: 1 / zoom,
+                                  child: _DotMarker(
+                                    label: item.refNo,
+                                    selected: item.itemId == widget.selectedItemId,
+                                    dimmed: widget.dimmedItemIds.contains(item.itemId),
+                                    onTap: () => widget.onTapDot(item),
+                                  ),
                                 ),
                               ),
-                            ),
                         ],
                       );
                     },

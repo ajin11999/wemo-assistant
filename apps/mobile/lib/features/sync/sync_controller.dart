@@ -11,10 +11,7 @@ enum SyncStatus { idle, syncing, success, error }
 
 /// Drives the delta-sync loop and exposes state for the sync screen.
 ///
-/// The read-only replica pulls pages until `hasMore` is false, persisting the
-/// cursor after each page (partial progress survives a crash; pages are
-/// idempotent). After the rows apply, diagram images for the assemblies that
-/// changed are fetched into the on-disk cache. Nothing here writes back.
+/// Uploads local CRM changes before refreshing the catalog and image cache.
 class SyncController extends ChangeNotifier {
   SyncController({required this.db, required this.settings, required this.imageStore})
     : _repo = SyncRepository(db) {
@@ -59,18 +56,38 @@ class SyncController extends ChangeNotifier {
     final imageDeltas = <String, AssemblyImageDelta>{};
     try {
       // 1. Push pending local CRM changes to backend
-      final pendingCrm = await _repo.getPendingCrmChanges(lastSyncedAt);
+      final pendingCrm = await _repo.getPendingCrmChanges(await _repo.lastSyncedAt());
       if (pendingCrm.isNotEmpty) {
-        await api.push(pendingCrm);
+        final receipt = await api.push(pendingCrm);
+        for (final entry in pendingCrm.entries) {
+          final counts = receipt['processed']?[entry.key];
+          if (counts == null ||
+              counts['inserted'] + counts['updated'] + counts['deleted'] != entry.value.length) {
+            throw SyncApiException('Some local changes could not be uploaded. Sync again to retry.');
+          }
+        }
       }
 
       // 2. Pull deltas from server
-      var cursor = await _repo.currentCursor();
+      final unseen = isFullSync ? await _repo.catalogIds() : null;
+      final returnedTables = <String>{};
+      var cursor = isFullSync ? '0' : await _repo.currentCursor();
       while (true) {
         final page = await api.fetch(cursor: cursor);
         await _repo.applyPage(page.tables);
         cursor = page.cursor;
-        await _repo.saveCursor(cursor);
+        if (unseen == null) {
+          await _repo.saveCursor(cursor);
+        } else {
+          returnedTables.addAll(page.tables.keys);
+          for (final entry in page.tables.entries) {
+            unseen[entry.key]?.removeAll(entry.value.map((row) => row['id']));
+          }
+          if (!page.hasMore) {
+            unseen.removeWhere((name, _) => !returnedTables.contains(name));
+            await _repo.finishFullSync(unseen, cursor);
+          }
+        }
 
         for (final row in page.tables['assemblies'] ?? const []) {
           imageDeltas[row['id'] as String] = AssemblyImageDelta(
@@ -108,15 +125,6 @@ class SyncController extends ChangeNotifier {
     }
   }
 
-  /// Wipe the local replica and pull the whole catalog again (recovery path).
-  ///
-  /// Clears the mirrored tables first so orphan rows the delta feed can no
-  /// longer tombstone (e.g. dots hard-deleted on the master before tombstoning)
-  /// are dropped, then re-pulls from cursor 0 for an exact copy of the master.
-  Future<void> forceFullSync() async {
-    if (status == SyncStatus.syncing) return;
-    await _repo.clearCatalog();
-    await _repo.resetCursor();
-    await syncNow(isFullSync: true);
-  }
+  /// Reconcile the read-only catalog from cursor zero after pushing local edits.
+  Future<void> forceFullSync() => syncNow(isFullSync: true);
 }
