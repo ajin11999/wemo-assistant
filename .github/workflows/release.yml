@@ -30,6 +30,11 @@ jobs:
           cd apps/mobile
           flutter pub get
 
+      - name: Run Flutter tests
+        run: |
+          cd apps/mobile
+          flutter test
+
       # Build separate, smaller APKs for each architecture
       - name: Build APKs (Split per ABI)
         run: |
