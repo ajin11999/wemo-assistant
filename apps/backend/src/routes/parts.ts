@@ -4,8 +4,10 @@ import type { Bindings } from '../bindings';
 import { getDb } from '../db/client';
 import type { Db } from '../db/client';
 import {
+  aliases,
   assemblies,
   assemblyItems,
+  colors,
   itemResolutions,
   machines,
   machineVariants,
@@ -32,11 +34,30 @@ partsRoute.get('/search', async (c) => {
 async function getPartFull(db: Db, id: string) {
   const part = await db.select().from(parts).where(eq(parts.id, id)).get();
   if (!part) return null;
-  const numbers = await db.select().from(partNumbers).where(eq(partNumbers.partId, id));
-  const colorVariants = await db.select().from(partColorVariants).where(eq(partColorVariants.partId, id));
+  const numbers = await db
+    .select()
+    .from(partNumbers)
+    .where(and(eq(partNumbers.partId, id), isNull(partNumbers.deletedAt)));
+  const colorVariants = await db
+    .select({
+      id: partColorVariants.id,
+      partId: partColorVariants.partId,
+      colorId: partColorVariants.colorId,
+      suffixCode: partColorVariants.suffixCode,
+      fullNumber: partColorVariants.fullNumber,
+      colorCode: colors.code,
+      colorName: colors.name,
+    })
+    .from(partColorVariants)
+    .leftJoin(colors, eq(colors.id, partColorVariants.colorId))
+    .where(and(eq(partColorVariants.partId, id), isNull(partColorVariants.deletedAt)));
+  const partAliases = await db
+    .select({ id: aliases.id, term: aliases.term, lang: aliases.lang })
+    .from(aliases)
+    .where(and(eq(aliases.partId, id), isNull(aliases.deletedAt)));
   const placements = await getPlacements(db, numbers.map((n) => ({ id: n.id, value: n.value })));
   const substitutes = await getSubstitutes(db, id);
-  return { ...part, numbers, colorVariants, placements, substitutes };
+  return { ...part, numbers, colorVariants, aliases: partAliases, placements, substitutes };
 }
 
 // The parts this one is manually linked to as a substitute (symmetric): the link

@@ -28,9 +28,10 @@ import {
   IconX,
 } from '@tabler/icons-react';
 import { api } from './api';
+import { ConfirmModal, formatMachineLabel } from './components/UiHelpers';
 import { autoMap, b64of, getMapDots, pageHasDiagram, setMapDots } from './ingest-helpers';
 import { notifySuccess } from './notify';
-import type { ExtractedColorPage, ExtractedPage } from './types';
+import type { ExtractedColorPage, ExtractedPage, Machine } from './types';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = workerUrl;
 
@@ -79,10 +80,6 @@ async function renderPdf(
   onProgress: (n: number, total: number) => void,
 ): Promise<{ pageNo: number; dataUrl: string }[]> {
   const buf = await file.arrayBuffer();
-  // wasmUrl is required for pdf.js to decode JBIG2/JPX-compressed images — the
-  // exploded diagrams in Honda catalogs are JBIG2 stencils. Without it pdf.js
-  // silently drops them ("ignoring XObject") and pages render with a blank
-  // diagram region. Served from /pdfjs-wasm/ (see vite.config.ts).
   const pdf = await pdfjsLib.getDocument({
     data: buf,
     wasmUrl: new URL('pdfjs-wasm/', document.baseURI).href,
@@ -115,18 +112,24 @@ async function runPool<T>(items: T[], limit: number, worker: (t: T) => Promise<v
   await Promise.all(Array.from({ length: Math.min(limit, items.length) }, () => next()));
 }
 
-export function BatchIngest({ machineId, onCommitted }: { machineId: string; onCommitted: () => void }) {
+export function BatchIngest({
+  machineId,
+  machine,
+  onCommitted,
+}: {
+  machineId: string;
+  machine?: Machine;
+  onCommitted: () => void;
+}) {
   const [pages, setPages] = useState<PageState[]>([]);
   const [phase, setPhase] = useState<Phase>(null);
   const [err, setErr] = useState('');
   const [mapDots, setMapDotsState] = useState(getMapDots);
+  const [confirmExtractCount, setConfirmExtractCount] = useState<number | null>(null);
 
   const patch = (i: number, p: Partial<PageState>) =>
     setPages((prev) => prev.map((pg, k) => (k === i ? { ...pg, ...p } : pg)));
 
-  // Renders each selected PDF and APPENDS its pages to the grid (choose again to add more
-  // catalogs / more parts of a split catalog). Pages are tagged with their source file so a
-  // multi-file grid stays legible; commit still targets the single selected machine.
   async function onPdfs(files: File[]) {
     if (!files.length) return;
     setErr('');
@@ -156,7 +159,7 @@ export function BatchIngest({ machineId, onCommitted }: { machineId: string; onC
         "Mark each page's type, then Extract selected.",
       );
     } catch (e) {
-      setErr(String(e));
+      setErr(e instanceof Error ? e.message : String(e));
     } finally {
       setPhase(null);
     }
@@ -164,21 +167,31 @@ export function BatchIngest({ machineId, onCommitted }: { machineId: string; onC
 
   const setAll = (type: PageType) => setPages((prev) => prev.map((pg) => ({ ...pg, type })));
 
-  async function extractSelected() {
-    // Only pending/error pages: re-running Extract after a partial failure must not
-    // re-pay for pages that already extracted. To redo one, flip it to skip and back.
+  function requestExtract() {
     const targets = pages
       .map((p, i) => ({ p, i }))
       .filter((x) => x.p.type !== 'skip' && (x.p.status === 'pending' || x.p.status === 'error'));
     if (!targets.length) {
-      setErr('Mark some pages as assembly or color first.');
+      setErr('Mark at least one page as “assembly” or “color” first.');
       return;
     }
-    if (targets.length > 15 && !window.confirm(`Extract ${targets.length} pages? Each is a paid Claude call.`)) {
+    if (targets.length > 15) {
+      setConfirmExtractCount(targets.length);
       return;
     }
+    void runExtract();
+  }
+
+  async function runExtract() {
+    setConfirmExtractCount(null);
+    const targets = pages
+      .map((p, i) => ({ p, i }))
+      .filter((x) => x.p.type !== 'skip' && (x.p.status === 'pending' || x.p.status === 'error'));
+    if (!targets.length) return;
+
     setErr('');
     let done = 0;
+    let failed = 0;
     setPhase({ label: 'Extracting', done: 0, total: targets.length });
     await runPool(targets, CONCURRENCY, async ({ p, i }) => {
       patch(i, { status: 'extracting', error: undefined });
@@ -193,18 +206,25 @@ export function BatchIngest({ machineId, onCommitted }: { machineId: string; onC
           });
         } else {
           const { extracted } = await api.ingestColorPage(b64, mediaType);
-          patch(i, { status: 'extracted', extracted, info: `${extracted.colors.length} colors · ${extracted.items.length} parts` });
+          patch(i, {
+            status: 'extracted',
+            extracted,
+            info: `${extracted.colors.length} colors · ${extracted.items.length} parts`,
+          });
         }
       } catch (e2) {
-        patch(i, { status: 'error', error: String(e2) });
+        failed++;
+        patch(i, { status: 'error', error: e2 instanceof Error ? e2.message : String(e2) });
       } finally {
         done++;
         setPhase({ label: 'Extracting', done, total: targets.length });
       }
     });
     setPhase(null);
-    const failed = pages.filter((p) => p.status === 'error').length;
-    notifySuccess('Extraction done', failed ? `${failed} pages failed — check the grid.` : 'Review the pages, then Commit all.');
+    notifySuccess(
+      `Extracted ${done - failed}/${targets.length} pages`,
+      failed ? `${failed} page${failed === 1 ? '' : 's'} failed — retry or check errors below.` : 'Review results, then Commit all.',
+    );
   }
 
   async function commitAll() {
@@ -214,7 +234,7 @@ export function BatchIngest({ machineId, onCommitted }: { machineId: string; onC
     }
     const targets = pages.map((p, i) => ({ p, i })).filter((x) => x.p.status === 'extracted' && x.p.extracted);
     if (!targets.length) {
-      setErr('Nothing extracted to commit.');
+      setErr('Nothing extracted to commit yet.');
       return;
     }
     setErr('');
@@ -228,13 +248,10 @@ export function BatchIngest({ machineId, onCommitted }: { machineId: string; onC
           const ex = p.extracted as ExtractedPage;
           const group = inferGroup(ex.assembly.code);
           const { summary } = await api.commitPage(machineId, group, ex);
-          let n = 0;
           let mapNote = '';
-          // Only the diagram-bearing page owns the image + dots; continuation pages merged
-          // their rows server-side and must not touch the diagram.
           if (pageHasDiagram(ex)) {
             try {
-              n = await autoMap(summary.assemblyId, ex, p.dataUrl);
+              const n = await autoMap(summary.assemblyId, ex, p.dataUrl);
               mapNote = `, ${n} dots`;
             } catch {
               /* dots best-effort */
@@ -250,7 +267,7 @@ export function BatchIngest({ machineId, onCommitted }: { machineId: string; onC
         }
       } catch (e2) {
         failed++;
-        patch(i, { status: 'error', error: String(e2) });
+        patch(i, { status: 'error', error: e2 instanceof Error ? e2.message : String(e2) });
       } finally {
         done++;
         setPhase({ label: 'Committing', done, total: targets.length });
@@ -259,30 +276,30 @@ export function BatchIngest({ machineId, onCommitted }: { machineId: string; onC
     setPhase(null);
     notifySuccess(
       `Committed ${done - failed}/${targets.length} pages`,
-      failed ? `${failed} failed — check the grid.` : 'All pages are in the catalog.',
+      failed ? `${failed} failed — check red cards below.` : 'All extracted pages saved to the catalog.',
     );
     onCommitted();
   }
 
   const nAssembly = pages.filter((p) => p.type === 'assembly').length;
   const nColor = pages.filter((p) => p.type === 'color').length;
+  const nReadyCommit = pages.filter((p) => p.status === 'extracted' && p.extracted).length;
   const sources = Array.from(new Set(pages.map((p) => p.source)));
   const multiFile = sources.length > 1;
+  const targetLabel = machine ? formatMachineLabel(machine) : 'selected machine';
 
   return (
-    <Stack>
+    <Stack gap="md">
       {pages.length === 0 ? (
         <Card withBorder>
           <Stack align="center" gap={6} py="lg">
             <ThemeIcon variant="light" size="xl" radius="xl">
               <IconFileTypePdf size={26} />
             </ThemeIcon>
-            <Text fw={500}>Ingest whole catalog PDFs</Text>
-            <Text size="xs" c="dimmed" ta="center" maw={520}>
-              Renders the PDFs in your browser (pdf.js) — pick one or more. Mark front-matter/index
-              pages as “skip”. Each assembly/color page is one paid Claude call; group is inferred
-              from the assembly code (E→engine, F→frame). All pages commit to the machine selected in
-              the header.
+            <Text fw={500}>Import whole catalog PDFs</Text>
+            <Text size="xs" c="dimmed" ta="center" maw={540}>
+              Renders PDF pages in your browser. Mark cover/index pages as “skip”, and mark diagram or color pages to
+              extract. Group (Engine vs Frame) is inferred automatically from the assembly code (E → Engine, F → Frame).
             </Text>
             <FileButton onChange={onPdfs} accept="application/pdf" multiple>
               {(props) => (
@@ -294,49 +311,57 @@ export function BatchIngest({ machineId, onCommitted }: { machineId: string; onC
           </Stack>
         </Card>
       ) : (
-        <Group align="center">
-          <FileButton onChange={onPdfs} accept="application/pdf" multiple>
-            {(props) => (
-              <Button variant="default" leftSection={<IconFileTypePdf size={16} />} {...props}>
-                Add PDFs
-              </Button>
-            )}
-          </FileButton>
-          <Button variant="subtle" color="gray" onClick={() => setPages([])} disabled={!!phase}>
-            Clear
-          </Button>
-          <Text size="sm" c="dimmed">
-            {pages.length} pages{multiFile ? ` · ${sources.length} PDFs` : ''} · {nAssembly} assembly · {nColor} color
-          </Text>
-          <Button variant="light" onClick={() => setAll('assembly')}>
-            All → assembly
-          </Button>
-          <Button variant="light" onClick={() => setAll('skip')}>
-            All → skip
-          </Button>
-          <Tooltip
-            multiline
-            w={240}
-            label="Ask the AI to place balloon dots on each diagram. Off saves tokens — diagrams are still cropped; place dots by hand in Dot mapping."
-          >
-            <Switch
+        <Card withBorder>
+          <Group align="center" wrap="wrap" gap="xs">
+            <FileButton onChange={onPdfs} accept="application/pdf" multiple>
+              {(props) => (
+                <Button variant="default" size="xs" leftSection={<IconFileTypePdf size={14} />} {...props}>
+                  Add PDFs
+                </Button>
+              )}
+            </FileButton>
+            <Button variant="subtle" size="xs" color="gray" onClick={() => setPages([])} disabled={!!phase}>
+              Clear
+            </Button>
+            <Text size="xs" c="dimmed">
+              {pages.length} pages{multiFile ? ` · ${sources.length} PDFs` : ''} · {nAssembly} assembly · {nColor} color
+            </Text>
+            <Button variant="light" size="xs" onClick={() => setAll('assembly')} disabled={!!phase}>
+              All → assembly
+            </Button>
+            <Button variant="light" size="xs" onClick={() => setAll('skip')} disabled={!!phase}>
+              All → skip
+            </Button>
+            <Tooltip
+              multiline
+              w={240}
+              label="Ask the AI to place balloon dots on each diagram. Off saves tokens — diagrams are still cropped."
+            >
+              <Switch
+                size="xs"
+                checked={mapDots}
+                onChange={(e) => {
+                  const on = e.currentTarget.checked;
+                  setMapDotsState(on);
+                  setMapDots(on);
+                }}
+                label="Auto-place dots"
+              />
+            </Tooltip>
+            <Button size="xs" leftSection={<IconScan size={14} />} onClick={requestExtract} disabled={!!phase}>
+              Extract selected
+            </Button>
+            <Button
               size="xs"
-              checked={mapDots}
-              onChange={(e) => {
-                const on = e.currentTarget.checked;
-                setMapDotsState(on);
-                setMapDots(on);
-              }}
-              label="Auto-place dots"
-            />
-          </Tooltip>
-          <Button leftSection={<IconScan size={16} />} onClick={extractSelected} disabled={!!phase}>
-            Extract selected
-          </Button>
-          <Button color="green" leftSection={<IconDatabaseImport size={16} />} onClick={commitAll} disabled={!!phase}>
-            Commit all
-          </Button>
-        </Group>
+              color="green"
+              leftSection={<IconDatabaseImport size={14} />}
+              onClick={() => void commitAll()}
+              disabled={!!phase || nReadyCommit === 0}
+            >
+              Commit ({nReadyCommit}) to {targetLabel}
+            </Button>
+          </Group>
+        </Card>
       )}
 
       {phase && (
@@ -347,6 +372,7 @@ export function BatchIngest({ machineId, onCommitted }: { machineId: string; onC
           <Progress value={phase.total ? (phase.done / phase.total) * 100 : 0} animated />
         </Stack>
       )}
+
       {err && (
         <Alert color="red" icon={<IconAlertCircle size={16} />} withCloseButton onClose={() => setErr('')}>
           {err}
@@ -387,7 +413,11 @@ export function BatchIngest({ machineId, onCommitted }: { machineId: string; onC
                   allowDeselect={false}
                 />
               </Group>
-              <Text size="xs" c={p.status === 'error' ? 'red' : p.status === 'committed' ? 'green' : 'dimmed'} lineClamp={3}>
+              <Text
+                size="xs"
+                c={p.status === 'error' ? 'red' : p.status === 'committed' ? 'green' : 'dimmed'}
+                lineClamp={3}
+              >
                 {p.status}
                 {p.info ? `: ${p.info}` : ''}
                 {p.error ? `: ${p.error}` : ''}
@@ -396,6 +426,16 @@ export function BatchIngest({ machineId, onCommitted }: { machineId: string; onC
           ))}
         </SimpleGrid>
       )}
+
+      <ConfirmModal
+        opened={confirmExtractCount !== null}
+        onClose={() => setConfirmExtractCount(null)}
+        title="Confirm batch AI extraction"
+        confirmLabel={`Extract ${confirmExtractCount ?? 0} pages`}
+        confirmColor="wemo"
+        onConfirm={() => void runExtract()}
+        message={`Extract ${confirmExtractCount ?? 0} pages? Each page runs a paid Claude vision API call.`}
+      />
     </Stack>
   );
 }

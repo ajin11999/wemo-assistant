@@ -25,20 +25,31 @@ class SyncController extends ChangeNotifier {
 
   SyncStatus status = SyncStatus.idle;
   String? errorMessage;
+  String syncPhase = '';
   int pagesPulled = 0;
   int rowsPulled = 0;
+  int rowsPushed = 0;
   int imagesFetched = 0;
+  int pendingCrmCount = 0;
   DateTime? lastSyncedAt;
   Map<String, int> tableCounts = const {};
 
   Future<void> _load() async {
     lastSyncedAt = await _repo.lastSyncedAt();
     tableCounts = await db.tableCounts();
+    pendingCrmCount = await _countPendingCrm(lastSyncedAt);
     notifyListeners();
   }
 
+  Future<int> _countPendingCrm(DateTime? since) async {
+    final pending = await _repo.getPendingCrmChanges(since);
+    return pending.values.fold<int>(0, (sum, list) => sum + list.length);
+  }
+
   Future<void> refreshCounts() async {
+    lastSyncedAt = await _repo.lastSyncedAt();
     tableCounts = await db.tableCounts();
+    pendingCrmCount = await _countPendingCrm(lastSyncedAt);
     notifyListeners();
   }
 
@@ -46,13 +57,14 @@ class SyncController extends ChangeNotifier {
     if (status == SyncStatus.syncing) return;
     status = SyncStatus.syncing;
     errorMessage = null;
+    syncPhase = 'Uploading local CRM changes…';
     pagesPulled = 0;
     rowsPulled = 0;
+    rowsPushed = 0;
     imagesFetched = 0;
     notifyListeners();
 
     final api = SyncApi(baseUrl: settings.baseUrl, apiKey: settings.apiKey);
-    // Last-seen image state per assembly across the session (id -> delta).
     final imageDeltas = <String, AssemblyImageDelta>{};
     try {
       // 1. Push pending local CRM changes to backend
@@ -65,10 +77,13 @@ class SyncController extends ChangeNotifier {
               counts['inserted'] + counts['updated'] + counts['deleted'] != entry.value.length) {
             throw SyncApiException('Some local changes could not be uploaded. Sync again to retry.');
           }
+          rowsPushed += entry.value.length;
         }
       }
 
       // 2. Pull deltas from server
+      syncPhase = 'Downloading catalog updates…';
+      notifyListeners();
       final unseen = isFullSync ? await _repo.catalogIds() : null;
       final returnedTables = <String>{};
       var cursor = isFullSync ? '0' : await _repo.currentCursor();
@@ -104,8 +119,9 @@ class SyncController extends ChangeNotifier {
         if (!page.hasMore) break;
       }
 
-      // Images are best-effort: the catalog data is already synced.
-      // In a full sync, skip re-downloading images that are already cached on disk.
+      // 3. Cache diagram images (best-effort)
+      syncPhase = 'Caching diagram images…';
+      notifyListeners();
       final imageResult = await ImageSyncService(
         api: api,
         store: imageStore,
@@ -115,9 +131,12 @@ class SyncController extends ChangeNotifier {
       await _repo.markSynced(DateTime.now());
       lastSyncedAt = await _repo.lastSyncedAt();
       tableCounts = await db.tableCounts();
+      pendingCrmCount = await _countPendingCrm(lastSyncedAt);
+      syncPhase = '';
       status = SyncStatus.success;
     } catch (e) {
       errorMessage = e is SyncApiException ? e.message : '$e';
+      syncPhase = '';
       status = SyncStatus.error;
     } finally {
       api.dispose();

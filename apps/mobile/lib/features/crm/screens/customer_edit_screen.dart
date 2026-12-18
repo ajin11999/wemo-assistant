@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../core/db/app_database.dart';
+import '../../../core/db/app_database.dart' hide Color, Colors;
+import '../../../core/widgets/ui_kit.dart';
 import '../../sync/sync_controller.dart';
 import '../data/customer_repository.dart';
 
@@ -17,25 +18,19 @@ class CustomerEditScreen extends StatefulWidget {
 
 class _CustomerEditScreenState extends State<CustomerEditScreen> {
   final _formKey = GlobalKey<FormState>();
-  late TextEditingController _nameController;
-  late TextEditingController _phoneController;
-  late TextEditingController _phoneAltController;
-  late TextEditingController _emailController;
-  late TextEditingController _addressController;
-  late TextEditingController _notesController;
-  late TextEditingController _tagController;
+  final _nameController = TextEditingController();
+  final _phoneController = TextEditingController();
+  final _phoneAltController = TextEditingController();
+  final _emailController = TextEditingController();
+  final _addressController = TextEditingController();
+  final _notesController = TextEditingController();
+  final _tagController = TextEditingController();
+
+  bool _saving = false;
 
   @override
   void initState() {
     super.initState();
-    _nameController = TextEditingController();
-    _phoneController = TextEditingController();
-    _phoneAltController = TextEditingController();
-    _emailController = TextEditingController();
-    _addressController = TextEditingController();
-    _notesController = TextEditingController();
-    _tagController = TextEditingController();
-
     if (widget.customerId != null) {
       _loadCustomer();
     }
@@ -53,11 +48,14 @@ class _CustomerEditScreenState extends State<CustomerEditScreen> {
     super.dispose();
   }
 
-  Future<void> _loadCustomer() async {
-    final db = Provider.of<AppDatabase>(context, listen: false);
-    final repository = CustomerRepository(db);
-    final customer = await repository.getCustomer(widget.customerId!);
+  String? _opt(TextEditingController c) {
+    final t = c.text.trim();
+    return t.isEmpty ? null : t;
+  }
 
+  Future<void> _loadCustomer() async {
+    final db = context.read<AppDatabase>();
+    final customer = await CustomerRepository(db).getCustomer(widget.customerId!);
     if (customer != null && mounted) {
       setState(() {
         _nameController.text = customer.name;
@@ -72,42 +70,66 @@ class _CustomerEditScreenState extends State<CustomerEditScreen> {
   }
 
   Future<void> _save() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (_saving || !_formKey.currentState!.validate()) return;
+    setState(() => _saving = true);
 
-    final db = Provider.of<AppDatabase>(context, listen: false);
-    final sync = Provider.of<SyncController>(context, listen: false);
+    final db = context.read<AppDatabase>();
+    final sync = context.read<SyncController>();
     final navigator = Navigator.of(context);
-    final repository = CustomerRepository(db);
+    final repo = CustomerRepository(db);
 
-    final String? resultId;
-    if (widget.customerId != null) {
-      final ok = await repository.updateCustomer(
-        id: widget.customerId!,
-        name: _nameController.text,
-        phone: _phoneController.text.isEmpty ? null : _phoneController.text,
-        phoneAlt: _phoneAltController.text.isEmpty ? null : _phoneAltController.text,
-        email: _emailController.text.isEmpty ? null : _emailController.text,
-        address: _addressController.text.isEmpty ? null : _addressController.text,
-        notes: _notesController.text.isEmpty ? null : _notesController.text,
-        tag: _tagController.text.isEmpty ? null : _tagController.text,
-      );
-      resultId = ok ? widget.customerId : null;
-    } else {
-      resultId = await repository.createCustomer(
-        name: _nameController.text,
-        phone: _phoneController.text.isEmpty ? null : _phoneController.text,
-        phoneAlt: _phoneAltController.text.isEmpty ? null : _phoneAltController.text,
-        email: _emailController.text.isEmpty ? null : _emailController.text,
-        address: _addressController.text.isEmpty ? null : _addressController.text,
-        notes: _notesController.text.isEmpty ? null : _notesController.text,
-        tag: _tagController.text.isEmpty ? null : _tagController.text,
-      );
-    }
+    try {
+      final String? resultId;
+      if (widget.customerId != null) {
+        final ok = await repo.updateCustomer(
+          id: widget.customerId!,
+          name: _nameController.text.trim(),
+          phone: _opt(_phoneController),
+          phoneAlt: _opt(_phoneAltController),
+          email: _opt(_emailController),
+          address: _opt(_addressController),
+          notes: _opt(_notesController),
+          tag: _opt(_tagController),
+        );
+        resultId = ok ? widget.customerId : null;
+      } else {
+        resultId = await repo.createCustomer(
+          name: _nameController.text.trim(),
+          phone: _opt(_phoneController),
+          phoneAlt: _opt(_phoneAltController),
+          email: _opt(_emailController),
+          address: _opt(_addressController),
+          notes: _opt(_notesController),
+          tag: _opt(_tagController),
+        );
+      }
 
-    if (resultId != null) {
-      void syncFuture = sync.syncNow();
-      navigator.pop(resultId);
+      if (resultId != null) {
+        sync.syncNow();
+        navigator.pop(resultId);
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not save customer: $e')));
+      }
+    } finally {
+      if (mounted) setState(() => _saving = false);
     }
+  }
+
+  Future<void> _delete() async {
+    final ok = await confirmDeleteDialog(
+      context,
+      title: 'Delete customer?',
+      message: 'Delete "${_nameController.text.trim().isEmpty ? 'this customer' : _nameController.text.trim()}"? This cannot be undone from the app.',
+    );
+    if (!ok || !mounted) return;
+    final db = context.read<AppDatabase>();
+    final sync = context.read<SyncController>();
+    final navigator = Navigator.of(context);
+    await CustomerRepository(db).deleteCustomer(widget.customerId!);
+    sync.syncNow();
+    navigator.pop('deleted');
   }
 
   @override
@@ -120,46 +142,14 @@ class _CustomerEditScreenState extends State<CustomerEditScreen> {
         actions: [
           if (isEditing)
             IconButton(
-              icon: const Icon(Icons.delete),
-              onPressed: () async {
-                final confirm = await showDialog<bool>(
-                  context: context,
-                  builder: (context) => AlertDialog(
-                    title: const Text('Delete Customer'),
-                    content: const Text('Are you sure you want to delete this customer? This action cannot be undone.'),
-                    actions: [
-                      TextButton(
-                        onPressed: () => Navigator.pop(context, false),
-                        child: const Text('Cancel'),
-                      ),
-                      TextButton(
-                        onPressed: () => Navigator.pop(context, true),
-                        style: TextButton.styleFrom(foregroundColor: Colors.red),
-                        child: const Text('Delete'),
-                      ),
-                    ],
-                  ),
-                );
-
-                if (confirm == true && mounted) {
-                  final db = Provider.of<AppDatabase>(context, listen: false);
-                  final sync = Provider.of<SyncController>(context, listen: false);
-                  final navigator = Navigator.of(context);
-                  final repository = CustomerRepository(db);
-                  await repository.deleteCustomer(widget.customerId!);
-                  void syncFuture = sync.syncNow();
-                  navigator.pop('deleted');
-                }
-              },
+              tooltip: 'Delete customer',
+              icon: const Icon(Icons.delete_outline),
+              onPressed: _saving ? null : _delete,
             ),
-          IconButton(
-            icon: const Icon(Icons.save),
-            onPressed: _save,
-          ),
         ],
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
         child: Form(
           key: _formKey,
           child: Column(
@@ -167,48 +157,69 @@ class _CustomerEditScreenState extends State<CustomerEditScreen> {
             children: [
               TextFormField(
                 controller: _nameController,
-                decoration: const InputDecoration(labelText: 'Name *'),
-                validator: (value) => value?.isEmpty ?? true ? 'Name is required' : null,
+                textCapitalization: TextCapitalization.words,
+                decoration: const InputDecoration(
+                  labelText: 'Full Name *',
+                  hintText: 'e.g. Budi Santoso',
+                ),
+                validator: (value) => value == null || value.trim().isEmpty ? 'Customer name is required' : null,
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 14),
               TextFormField(
                 controller: _phoneController,
-                decoration: const InputDecoration(labelText: 'Phone'),
+                decoration: const InputDecoration(
+                  labelText: 'Phone',
+                  hintText: 'e.g. 0812-xxxx-xxxx',
+                  prefixIcon: Icon(Icons.phone_outlined),
+                ),
                 keyboardType: TextInputType.phone,
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 14),
               TextFormField(
                 controller: _phoneAltController,
-                decoration: const InputDecoration(labelText: 'Alternate Phone'),
+                decoration: const InputDecoration(
+                  labelText: 'Alternate Phone (optional)',
+                  prefixIcon: Icon(Icons.phone_forwarded_outlined),
+                ),
                 keyboardType: TextInputType.phone,
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 14),
               TextFormField(
                 controller: _emailController,
-                decoration: const InputDecoration(labelText: 'Email'),
+                decoration: const InputDecoration(
+                  labelText: 'Email (optional)',
+                  prefixIcon: Icon(Icons.email_outlined),
+                ),
                 keyboardType: TextInputType.emailAddress,
               ),
-              const SizedBox(height: 16),
-              TextFormField(
-                controller: _addressController,
-                decoration: const InputDecoration(labelText: 'Address'),
-                maxLines: 3,
-              ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 14),
               TextFormField(
                 controller: _tagController,
-                decoration: const InputDecoration(labelText: 'Tag'),
+                decoration: const InputDecoration(
+                  labelText: 'Tag (optional)',
+                  hintText: 'e.g. Regular, Fleet, VIP',
+                  prefixIcon: Icon(Icons.label_outline),
+                ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 14),
+              TextFormField(
+                controller: _addressController,
+                decoration: const InputDecoration(labelText: 'Address (optional)'),
+                maxLines: 2,
+              ),
+              const SizedBox(height: 14),
               TextFormField(
                 controller: _notesController,
-                decoration: const InputDecoration(labelText: 'Notes'),
-                maxLines: 4,
+                decoration: const InputDecoration(labelText: 'Notes (optional)'),
+                maxLines: 3,
               ),
               const SizedBox(height: 24),
-              FilledButton(
-                onPressed: _save,
-                child: const Text('Save'),
+              FilledButton.icon(
+                onPressed: _saving ? null : _save,
+                icon: _saving
+                    ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                    : const Icon(Icons.check),
+                label: Text(isEditing ? 'Save Changes' : 'Create Customer'),
               ),
             ],
           ),

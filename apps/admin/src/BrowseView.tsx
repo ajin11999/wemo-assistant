@@ -1,10 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
+  Alert,
   Badge,
   Button,
   Card,
+  Divider,
   Group,
   Modal,
+  NumberInput,
   Paper,
   Select,
   SimpleGrid,
@@ -12,14 +15,19 @@ import {
   Stack,
   Table,
   Text,
+  Textarea,
   TextInput,
   ThemeIcon,
   Title,
 } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
 import {
+  IconAlertTriangle,
+  IconArrowsExchange,
   IconBarcode,
+  IconClock,
   IconDeviceFloppy,
+  IconMapPin,
   IconPencil,
   IconPhotoScan,
   IconPlus,
@@ -27,9 +35,19 @@ import {
   IconStack2,
   IconStarFilled,
   IconTrash,
+  IconUpload,
+  IconX,
 } from '@tabler/icons-react';
 import { api, imageUrl } from './api';
-import { notifySuccess } from './notify';
+import {
+  ConfirmModal,
+  CreatePartModal,
+  EmptyState,
+  PageHeader,
+  formatMachineLabel,
+} from './components/UiHelpers';
+import type { ImportMode } from './ImportHub';
+import { notifyError, notifySuccess } from './notify';
 import type {
   Assembly,
   FullAssembly,
@@ -75,10 +93,295 @@ function StatTile({ label, value }: { label: string; value: number }) {
       <Text size="xs" c="dimmed">
         {label}
       </Text>
-      <Text fw={600} fz="xl">
+      <Text fw={700} fz="xl">
         {value}
       </Text>
     </Paper>
+  );
+}
+
+function MachineModal({
+  opened,
+  onClose,
+  machine,
+  variants,
+  onSaved,
+  onDeleted,
+  onVariantAdded,
+}: {
+  opened: boolean;
+  onClose: () => void;
+  machine: Machine | null; // null = create mode
+  variants: MachineVariant[];
+  onSaved: () => void;
+  onDeleted?: () => void;
+  onVariantAdded?: () => void;
+}) {
+  const isEdit = !!machine;
+  const [brand, setBrand] = useState('Honda');
+  const [model, setModel] = useState('');
+  const [typeCode, setTypeCode] = useState('');
+  const [kCode, setKCode] = useState('');
+  const [yearFrom, setYearFrom] = useState<number | string>('');
+  const [yearTo, setYearTo] = useState<number | string>('');
+  const [notes, setNotes] = useState('');
+  const [newVariant, setNewVariant] = useState('');
+  const [addingVariant, setAddingVariant] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [err, setErr] = useState('');
+
+  useEffect(() => {
+    if (!opened) return;
+    setErr('');
+    setNewVariant('');
+    if (machine) {
+      setBrand(machine.brand);
+      setModel(machine.model);
+      setTypeCode(machine.typeCode ?? '');
+      setKCode(machine.kCode ?? '');
+      setYearFrom(machine.yearFrom ?? '');
+      setYearTo(machine.yearTo ?? '');
+      setNotes(machine.notes ?? '');
+    } else {
+      setBrand('Honda');
+      setModel('');
+      setTypeCode('');
+      setKCode('');
+      setYearFrom('');
+      setYearTo('');
+      setNotes('');
+    }
+  }, [opened, machine]);
+
+  async function handleSave() {
+    if (!brand.trim() || !model.trim()) {
+      setErr('Brand and model are required.');
+      return;
+    }
+    setSaving(true);
+    setErr('');
+    const payload = {
+      brand: brand.trim(),
+      model: model.trim(),
+      typeCode: typeCode.trim() || null,
+      kCode: kCode.trim() || null,
+      yearFrom: typeof yearFrom === 'number' ? yearFrom : null,
+      yearTo: typeof yearTo === 'number' ? yearTo : null,
+      notes: notes.trim() || null,
+    };
+    try {
+      if (machine) {
+        await api.updateMachine(machine.id, payload);
+        notifySuccess(`Updated ${payload.brand} ${payload.model}`);
+      } else {
+        await api.createMachine(payload);
+        notifySuccess(`Created ${payload.brand} ${payload.model}`);
+      }
+      onClose();
+      onSaved();
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : String(e));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleAddVariant() {
+    if (!machine || !newVariant.trim()) return;
+    setAddingVariant(true);
+    try {
+      await api.createVariant(machine.id, newVariant.trim());
+      notifySuccess(`Variant "${newVariant.trim()}" added`);
+      setNewVariant('');
+      onVariantAdded?.();
+    } catch (e) {
+      notifyError('Could not add variant', e instanceof Error ? e.message : String(e));
+    } finally {
+      setAddingVariant(false);
+    }
+  }
+
+  async function handleDelete() {
+    if (!machine) return;
+    setDeleting(true);
+    try {
+      await api.deleteMachine(machine.id);
+      notifySuccess(`Deleted ${machine.brand} ${machine.model}`);
+      setConfirmDelete(false);
+      onClose();
+      onDeleted?.();
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : String(e));
+    } finally {
+      setDeleting(false);
+    }
+  }
+
+  return (
+    <>
+      <Modal
+        opened={opened}
+        onClose={onClose}
+        title={isEdit ? `Edit Machine — ${machine.brand} ${machine.model}` : 'Create New Machine'}
+        size="md"
+        centered
+      >
+        <Stack gap="sm">
+          <Group grow>
+            <TextInput
+              label="Brand"
+              placeholder="e.g. Honda, Yamaha"
+              value={brand}
+              onChange={(e) => setBrand(e.currentTarget.value)}
+              required
+            />
+            <TextInput
+              label="Model"
+              placeholder="e.g. PCX 160, BeAT eSP"
+              value={model}
+              onChange={(e) => setModel(e.currentTarget.value)}
+              required
+              data-autofocus
+            />
+          </Group>
+          <Group grow>
+            <TextInput
+              label="Type Code (optional)"
+              placeholder="e.g. WW160A"
+              value={typeCode}
+              onChange={(e) => setTypeCode(e.currentTarget.value)}
+            />
+            <TextInput
+              label="K-Code (optional)"
+              placeholder="e.g. K1Z, K81"
+              value={kCode}
+              onChange={(e) => setKCode(e.currentTarget.value)}
+            />
+          </Group>
+          <Group grow>
+            <NumberInput
+              label="Year From (optional)"
+              placeholder="e.g. 2021"
+              min={1970}
+              max={2100}
+              value={yearFrom}
+              onChange={setYearFrom}
+              hideControls
+            />
+            <NumberInput
+              label="Year To (optional)"
+              placeholder="e.g. 2024"
+              min={1970}
+              max={2100}
+              value={yearTo}
+              onChange={setYearTo}
+              hideControls
+            />
+          </Group>
+          <Textarea
+            label="Notes (optional)"
+            placeholder="Catalog edition, special remarks…"
+            minRows={2}
+            value={notes}
+            onChange={(e) => setNotes(e.currentTarget.value)}
+          />
+
+          {isEdit && (
+            <>
+              <Divider my={4} label="Machine Variants" labelPosition="left" />
+              <Group gap={6}>
+                {variants.length === 0 ? (
+                  <Text size="xs" c="dimmed">
+                    No variants yet (e.g. CBS, ABS, STD). Usually created automatically during ingest.
+                  </Text>
+                ) : (
+                  variants.map((v) => (
+                    <Badge key={v.id} variant="light" color="teal">
+                      {v.name}
+                    </Badge>
+                  ))
+                )}
+              </Group>
+              <Group gap="xs">
+                <TextInput
+                  size="xs"
+                  placeholder="Add variant (e.g. ABS)"
+                  value={newVariant}
+                  onChange={(e) => setNewVariant(e.currentTarget.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') void handleAddVariant();
+                  }}
+                  style={{ flex: 1 }}
+                />
+                <Button
+                  size="xs"
+                  variant="light"
+                  onClick={() => void handleAddVariant()}
+                  loading={addingVariant}
+                  disabled={!newVariant.trim()}
+                >
+                  Add variant
+                </Button>
+              </Group>
+            </>
+          )}
+
+          {err && (
+            <Alert color="red" variant="light">
+              {err}
+            </Alert>
+          )}
+
+          <Group justify="space-between" mt="sm">
+            {isEdit ? (
+              <Button
+                variant="light"
+                color="red"
+                leftSection={<IconTrash size={15} />}
+                onClick={() => setConfirmDelete(true)}
+              >
+                Delete machine
+              </Button>
+            ) : (
+              <span />
+            )}
+            <Group gap="xs">
+              <Button variant="default" onClick={onClose} disabled={saving}>
+                Cancel
+              </Button>
+              <Button
+                leftSection={<IconDeviceFloppy size={16} />}
+                onClick={() => void handleSave()}
+                loading={saving}
+                disabled={!brand.trim() || !model.trim()}
+              >
+                {isEdit ? 'Save changes' : 'Create machine'}
+              </Button>
+            </Group>
+          </Group>
+        </Stack>
+      </Modal>
+
+      <ConfirmModal
+        opened={confirmDelete}
+        onClose={() => !deleting && setConfirmDelete(false)}
+        title="Delete machine?"
+        confirmLabel="Delete machine"
+        loading={deleting}
+        onConfirm={() => void handleDelete()}
+        message={
+          machine ? (
+            <>
+              Delete <strong>{machine.brand} {machine.model}</strong>? This removes all of its diagrams, positions,
+              variants, and colors from every clerk device on the next sync. Canonical parts shared across machines are
+              kept.
+            </>
+          ) : null
+        }
+      />
+    </>
   );
 }
 
@@ -87,45 +390,48 @@ export function BrowseView({
   machine,
   refreshKey,
   onMachinesChanged,
-  onGoToIngest,
+  onGoToImport,
+  onEditDots,
+  onManageSubstitutes,
 }: {
   machineId: string;
   machine?: Machine;
   refreshKey: number;
   onMachinesChanged: () => void;
-  onGoToIngest?: () => void;
+  onGoToImport?: (mode?: ImportMode) => void;
+  onEditDots?: (assemblyId: string) => void;
+  onManageSubstitutes?: (partId: string) => void;
 }) {
-  const [brand, setBrand] = useState('Honda');
-  const [model, setModel] = useState('');
-  const [machineErr, setMachineErr] = useState('');
-  const [editBrand, setEditBrand] = useState('');
-  const [editModel, setEditModel] = useState('');
-  const [editErr, setEditErr] = useState('');
-  const [saving, setSaving] = useState(false);
-  const [deleting, setDeleting] = useState(false);
-  const [confirmOpen, { open: openConfirm, close: closeConfirm }] = useDisclosure(false);
+  const [machineModalOpen, setMachineModalOpen] = useState(false);
+  const [editingMachine, setEditingMachine] = useState<Machine | null>(null);
+  const [createPartOpen, { open: openCreatePart, close: closeCreatePart }] = useDisclosure(false);
+
   const [assemblies, setAssemblies] = useState<Assembly[]>([]);
   const [variants, setVariants] = useState<MachineVariant[]>([]);
   const [variantId, setVariantId] = useState<string | null>(null);
   const [serial, setSerial] = useState('');
   const [asmId, setAsmId] = useState<string | null>(null);
   const [full, setFull] = useState<FullAssembly | null>(null);
+  const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
   const [loadingFull, setLoadingFull] = useState(false);
   const [browseErr, setBrowseErr] = useState('');
+
+  // Global part lookup
   const [lookupNo, setLookupNo] = useState('');
   const [candidates, setCandidates] = useState<SearchResult[]>([]);
   const [part, setPart] = useState<PartFull | null>(null);
   const [lookupState, setLookupState] = useState<'idle' | 'loading' | 'notfound' | 'error'>('idle');
   const [lookupErr, setLookupErr] = useState('');
-  const [createPartOpen, { open: openCreatePart, close: closeCreatePart }] = useDisclosure(false);
-  const [newPartName, setNewPartName] = useState('');
-  const [newPartNumber, setNewPartNumber] = useState('');
-  const [createPartSaving, setCreatePartSaving] = useState(false);
-  const [createPartErr, setCreatePartErr] = useState('');
+
+  const loadMachineData = (id: string) => {
+    api.listAssemblies(id).then(setAssemblies).catch((e) => setBrowseErr(String(e)));
+    api.listVariants(id).then(setVariants).catch((e) => setBrowseErr(String(e)));
+  };
 
   useEffect(() => {
     setAsmId(null);
     setFull(null);
+    setSelectedItemId(null);
     setVariantId(null);
     setSerial('');
     setBrowseErr('');
@@ -134,71 +440,20 @@ export function BrowseView({
       setVariants([]);
       return;
     }
-    api.listAssemblies(machineId).then(setAssemblies).catch((e) => setBrowseErr(String(e)));
-    api.listVariants(machineId).then(setVariants).catch((e) => setBrowseErr(String(e)));
+    loadMachineData(machineId);
   }, [machineId, refreshKey]);
-
-  useEffect(() => {
-    setEditBrand(machine?.brand ?? '');
-    setEditModel(machine?.model ?? '');
-    setEditErr('');
-  }, [machine?.id, machine?.brand, machine?.model]);
-
-  async function createMachine() {
-    setMachineErr('');
-    try {
-      await api.createMachine({ brand, model });
-      notifySuccess(`Created ${brand} ${model}`);
-      setModel('');
-      onMachinesChanged();
-    } catch (e) {
-      setMachineErr(String(e));
-    }
-  }
-
-  async function saveMachine() {
-    if (!machine) return;
-    setEditErr('');
-    setSaving(true);
-    try {
-      await api.updateMachine(machine.id, { brand: editBrand.trim(), model: editModel.trim() });
-      notifySuccess(`Saved ${editBrand.trim()} ${editModel.trim()}`);
-      onMachinesChanged();
-    } catch (e) {
-      setEditErr(String(e));
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  async function deleteMachine() {
-    if (!machine) return;
-    setDeleting(true);
-    try {
-      await api.deleteMachine(machine.id);
-      notifySuccess(`Deleted ${machine.brand} ${machine.model}`);
-      closeConfirm();
-      onMachinesChanged();
-    } catch (e) {
-      setEditErr(String(e));
-    } finally {
-      setDeleting(false);
-    }
-  }
-
-  const editDirty =
-    !!machine && (editBrand.trim() !== machine.brand || editModel.trim() !== machine.model);
 
   async function openAssembly(id: string | null, filter?: { variantId?: string; serial?: string }) {
     setAsmId(id);
     setFull(null);
+    setSelectedItemId(null);
     setBrowseErr('');
     if (!id) return;
     setLoadingFull(true);
     try {
       setFull(await api.getAssemblyFull(id, filter));
     } catch (e) {
-      setBrowseErr(String(e));
+      setBrowseErr(e instanceof Error ? e.message : String(e));
     } finally {
       setLoadingFull(false);
     }
@@ -231,7 +486,7 @@ export function BrowseView({
       setLookupState('idle');
       if (results.length === 1) await openPart(results[0].partId);
     } catch (e) {
-      setLookupErr(String(e));
+      setLookupErr(e instanceof Error ? e.message : String(e));
       setLookupState('error');
     }
   }
@@ -240,357 +495,136 @@ export function BrowseView({
     try {
       setPart(await api.getPart(id));
     } catch (e) {
-      setLookupErr(String(e));
+      setLookupErr(e instanceof Error ? e.message : String(e));
       setLookupState('error');
     }
   }
 
-  async function handleCreatePart() {
-    if (!newPartName.trim() || !newPartNumber.trim()) return;
-    setCreatePartSaving(true);
-    setCreatePartErr('');
-    try {
-      const res = await api.createPart({
-        nameRaw: newPartName.trim(),
-        partNumber: newPartNumber.trim(),
-      });
-      notifySuccess(`Created part ${newPartNumber.trim()}`);
-      closeCreatePart();
-      setNewPartName('');
-      setNewPartNumber('');
-      setLookupNo(newPartNumber.trim());
-      void openPart(res.partId);
-    } catch (e) {
-      setCreatePartErr(String(e));
-    } finally {
-      setCreatePartSaving(false);
-    }
-  }
+  const groupedAssemblies = useMemo(() => {
+    const engine = assemblies
+      .filter((a) => a.groupType === 'engine')
+      .map((a) => ({ value: a.id, label: `${a.code} · ${a.name}${a.imageRef ? '' : ' (no image)'}` }));
+    const frame = assemblies
+      .filter((a) => a.groupType === 'frame')
+      .map((a) => ({ value: a.id, label: `${a.code} · ${a.name}${a.imageRef ? '' : ' (no image)'}` }));
+    const groups = [];
+    if (engine.length) groups.push({ group: `Engine (${engine.length})`, items: engine });
+    if (frame.length) groups.push({ group: `Frame (${frame.length})`, items: frame });
+    return groups;
+  }, [assemblies]);
 
   const nEngine = assemblies.filter((a) => a.groupType === 'engine').length;
   const nFrame = assemblies.filter((a) => a.groupType === 'frame').length;
+  const unmappedCount = full ? full.items.filter((it) => it.dots.length === 0).length : 0;
+  const filterActive = !!variantId || !!serial.trim();
+
+  // Mirror mobile's substitute semantics: only call siblings "Obsolete" when a NUMBERED replacement is current.
+  const hasNumberedReplacement = part
+    ? (part.isCurrentReplacement && part.numbers.length > 0) ||
+      part.substitutes.some((s) => s.isCurrent && !!s.primaryNumber)
+    : false;
 
   return (
-    <Stack>
+    <Stack gap="md">
+      <PageHeader
+        title="Browse & Search Catalog"
+        description="Inspect machines, exploded diagrams, fitment rules, and search parts across the entire shop catalog."
+        actions={
+          <>
+            <Button
+              variant="default"
+              leftSection={<IconPlus size={16} />}
+              onClick={() => {
+                setEditingMachine(null);
+                setMachineModalOpen(true);
+              }}
+            >
+              New Machine
+            </Button>
+            <Button variant="default" leftSection={<IconBarcode size={16} />} onClick={openCreatePart}>
+              New Part
+            </Button>
+            {onGoToImport && (
+              <Button leftSection={<IconUpload size={16} />} onClick={() => onGoToImport('single')}>
+                Import Pages
+              </Button>
+            )}
+          </>
+        }
+      />
+
+      {/* Global Part Search — prominent since shop owners search parts all day */}
       <Card withBorder>
         <Stack gap="sm">
-          <Group gap="xs">
-            <ThemeIcon variant="light" size="sm">
-              <IconPlus size={14} />
-            </ThemeIcon>
-            <Title order={5}>New machine</Title>
-          </Group>
-          <Group align="flex-end">
-            <TextInput label="Brand" value={brand} onChange={(e) => setBrand(e.currentTarget.value)} />
-            <TextInput label="Model" value={model} onChange={(e) => setModel(e.currentTarget.value)} />
-            <Button leftSection={<IconPlus size={16} />} onClick={createMachine} disabled={!model}>
-              Create
-            </Button>
-          </Group>
-          {machineErr && (
-            <Text size="sm" c="red">
-              {machineErr}
-            </Text>
-          )}
-        </Stack>
-      </Card>
-
-      {machine && (
-        <Card withBorder>
-          <Stack gap="sm">
+          <Group justify="space-between" align="center">
             <Group gap="xs">
               <ThemeIcon variant="light" size="sm">
-                <IconPencil size={14} />
+                <IconBarcode size={14} />
               </ThemeIcon>
-              <Title order={5}>Edit machine</Title>
+              <Title order={5}>Quick Part Lookup (All Machines)</Title>
             </Group>
-            <Group align="flex-end">
-              <TextInput
-                label="Brand"
-                value={editBrand}
-                onChange={(e) => setEditBrand(e.currentTarget.value)}
-              />
-              <TextInput
-                label="Model"
-                value={editModel}
-                onChange={(e) => setEditModel(e.currentTarget.value)}
-              />
-              <Button
-                leftSection={<IconDeviceFloppy size={16} />}
-                onClick={saveMachine}
-                loading={saving}
-                disabled={!editDirty || !editBrand.trim() || !editModel.trim()}
-              >
-                Save
-              </Button>
-              <Button
-                variant="light"
-                color="red"
-                leftSection={<IconTrash size={16} />}
-                onClick={openConfirm}
-              >
-                Delete machine
-              </Button>
-            </Group>
-            {editErr && (
-              <Text size="sm" c="red">
-                {editErr}
-              </Text>
-            )}
-          </Stack>
-        </Card>
-      )}
-
-      <Modal opened={confirmOpen} onClose={closeConfirm} title="Delete machine" centered>
-        <Stack gap="sm">
-          <Text size="sm">
-            Delete <b>{machine?.brand} {machine?.model}</b>? This removes the machine and all its
-            diagrams, positions, variants and colors from every device on the next sync. Canonical
-            parts (shared across machines) are kept. This cannot be undone from the app.
-          </Text>
-          <Group justify="flex-end">
-            <Button variant="default" onClick={closeConfirm} disabled={deleting}>
-              Cancel
-            </Button>
-            <Button color="red" leftSection={<IconTrash size={16} />} onClick={deleteMachine} loading={deleting}>
-              Delete
-            </Button>
-          </Group>
-        </Stack>
-      </Modal>
-
-      <Card withBorder>
-        <Stack gap="sm">
-          <Group gap="xs">
-            <ThemeIcon variant="light" size="sm">
-              <IconStack2 size={14} />
-            </ThemeIcon>
-            <Title order={5}>Browse assemblies</Title>
-          </Group>
-
-          {!machineId ? (
-            <Text c="dimmed" size="sm">
-              Select a machine (top-right) or create one above.
+            <Text size="xs" c="dimmed">
+              Dashes are optional — search any OEM, alternate number, name, or Indonesian alias
             </Text>
-          ) : assemblies.length === 0 ? (
-            <Stack align="center" gap={6} py="md">
-              <ThemeIcon variant="light" size="xl" radius="xl">
-                <IconPhotoScan size={26} />
-              </ThemeIcon>
-              <Text fw={500}>No assemblies yet</Text>
-              <Text size="xs" c="dimmed">
-                Ingest a catalog page to start building this machine's catalog.
-              </Text>
-              {onGoToIngest && (
-                <Button size="xs" variant="light" onClick={onGoToIngest}>
-                  Go to Ingest
-                </Button>
-              )}
-            </Stack>
-          ) : (
-            <>
-              <SimpleGrid cols={{ base: 2, sm: 4 }} spacing="xs">
-                <StatTile label="Assemblies" value={assemblies.length} />
-                <StatTile label="Engine group" value={nEngine} />
-                <StatTile label="Frame group" value={nFrame} />
-                <StatTile label="Variants" value={variants.length} />
-              </SimpleGrid>
-
-              <Group align="flex-end">
-                <Select
-                  placeholder="Select assembly"
-                  data={assemblies.map((a) => ({ value: a.id, label: `${a.code} · ${a.name} (${a.groupType})` }))}
-                  value={asmId}
-                  onChange={(id) =>
-                    openAssembly(id, { variantId: variantId ?? undefined, serial: serial.trim() || undefined })
-                  }
-                  searchable
-                  w={360}
-                />
-                {variants.length > 0 && (
-                  <>
-                    <Select
-                      label="Variant"
-                      placeholder="All variants"
-                      data={variants.map((v) => ({ value: v.id, label: v.name }))}
-                      value={variantId}
-                      onChange={(v) => applyFilter(v, serial)}
-                      clearable
-                      w={160}
-                    />
-                    <TextInput
-                      label="Frame serial"
-                      placeholder="e.g. 1008001"
-                      value={serial}
-                      onChange={(e) => setSerial(e.currentTarget.value)}
-                      onBlur={(e) => applyFilter(variantId, e.currentTarget.value)}
-                      w={140}
-                    />
-                  </>
-                )}
-              </Group>
-
-              {browseErr && (
-                <Text size="sm" c="red">
-                  {browseErr}
-                </Text>
-              )}
-
-              {loadingFull && (
-                <Stack gap={6}>
-                  <Skeleton height={28} />
-                  <Skeleton height={28} />
-                  <Skeleton height={28} />
-                  <Skeleton height={28} />
-                </Stack>
-              )}
-
-              {full && !loadingFull && full.assembly.imageRef && (
-                <div className="canvas" style={{ cursor: 'default', maxWidth: 900, pointerEvents: 'none' }}>
-                  <img src={imageUrl(full.assembly.id)} alt={`${full.assembly.code} diagram`} draggable={false} />
-                  {full.items.flatMap((it) =>
-                    it.dots.map((d, k) => (
-                      <div
-                        key={`${it.id}-${k}`}
-                        className="marker"
-                        style={{ left: `${d.x * 100}%`, top: `${d.y * 100}%`, cursor: 'default' }}
-                      >
-                        {it.refNo}
-                      </div>
-                    )),
-                  )}
-                </div>
-              )}
-
-              {full && !loadingFull && (
-                <Table withTableBorder striped highlightOnHover>
-                  <Table.Thead>
-                    <Table.Tr>
-                      <Table.Th w={60}>Ref</Table.Th>
-                      <Table.Th>Part</Table.Th>
-                      <Table.Th>Applies to</Table.Th>
-                      <Table.Th w={80}>Dots</Table.Th>
-                    </Table.Tr>
-                  </Table.Thead>
-                  <Table.Tbody>
-                    {full.items.map((it) => (
-                      <Table.Tr key={it.id}>
-                        <Table.Td>{it.refNo}</Table.Td>
-                        <Table.Td>{it.part?.nameRaw ?? '—'}</Table.Td>
-                        <Table.Td>
-                          {it.resolutions.length === 0 ? (
-                            <Text c="dimmed" size="sm">
-                              —
-                            </Text>
-                          ) : (
-                            <Group gap={4}>
-                              {it.resolutions.map((r: Resolution) => (
-                                <ApplicabilityBadge
-                                  key={r.id}
-                                  number={r.partNumberValue}
-                                  variantName={r.variantName}
-                                  qty={r.qty}
-                                  serialFrom={r.serialFrom}
-                                  serialTo={r.serialTo}
-                                />
-                              ))}
-                            </Group>
-                          )}
-                        </Table.Td>
-                        <Table.Td>{it.dots.length}</Table.Td>
-                      </Table.Tr>
-                    ))}
-                  </Table.Tbody>
-                </Table>
-              )}
-            </>
-          )}
-        </Stack>
-      </Card>
-
-      <Card withBorder>
-        <Stack gap="sm">
-          <Group gap="xs">
-            <ThemeIcon variant="light" size="sm">
-              <IconBarcode size={14} />
-            </ThemeIcon>
-            <Title order={5}>Search parts</Title>
           </Group>
-          <Group align="flex-end">
+
+          <Group align="flex-end" wrap="wrap">
             <TextInput
-              label="Part number (full or partial), name, or alias"
-              placeholder="e.g. 31928MFF, 31928-MFF-D01, or “gasket”"
+              placeholder="e.g. 12251KVY, 31928-MFF-D01, or “paking”"
               value={lookupNo}
               onChange={(e) => setLookupNo(e.currentTarget.value)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') void lookup();
               }}
-              w={320}
+              style={{ flex: 1, minWidth: 260 }}
+              leftSection={<IconSearch size={16} />}
+              rightSection={
+                lookupNo ? (
+                  <Button
+                    size="compact-xs"
+                    variant="subtle"
+                    color="gray"
+                    px={4}
+                    onClick={() => {
+                      setLookupNo('');
+                      setCandidates([]);
+                      setPart(null);
+                      setLookupState('idle');
+                    }}
+                  >
+                    <IconX size={14} />
+                  </Button>
+                ) : null
+              }
             />
             <Button
               leftSection={<IconSearch size={16} />}
-              onClick={lookup}
+              onClick={() => void lookup()}
               disabled={!lookupNo.trim()}
               loading={lookupState === 'loading'}
             >
               Search
             </Button>
-            <Button
-              variant="default"
-              leftSection={<IconPlus size={16} />}
-              onClick={openCreatePart}
-            >
-              New Part
-            </Button>
           </Group>
 
-          <Modal opened={createPartOpen} onClose={closeCreatePart} title="Create New Part" centered>
-            <Stack gap="sm">
-              <TextInput
-                label="Part Number"
-                placeholder="e.g. 12200-KVY-900"
-                value={newPartNumber}
-                onChange={(e) => setNewPartNumber(e.currentTarget.value)}
-                required
-              />
-              <TextInput
-                label="Part Name (Raw)"
-                placeholder="e.g. HEAD, CYLINDER"
-                value={newPartName}
-                onChange={(e) => setNewPartName(e.currentTarget.value)}
-                required
-              />
-              {createPartErr && (
-                <Text size="sm" c="red">
-                  {createPartErr}
+          {lookupState === 'notfound' && (
+            <Alert color="gray" variant="light">
+              <Group justify="space-between" align="center" wrap="wrap" gap="xs">
+                <Text size="sm">
+                  No matches for <strong>“{lookupNo.trim()}”</strong>. Try fewer characters, or create this part
+                  manually.
                 </Text>
-              )}
-              <Group justify="flex-end">
-                <Button variant="default" onClick={closeCreatePart} disabled={createPartSaving}>
-                  Cancel
-                </Button>
-                <Button
-                  leftSection={<IconDeviceFloppy size={16} />}
-                  onClick={handleCreatePart}
-                  loading={createPartSaving}
-                  disabled={!newPartName.trim() || !newPartNumber.trim()}
-                >
-                  Save Part
+                <Button size="xs" variant="light" leftSection={<IconPlus size={14} />} onClick={openCreatePart}>
+                  Create New Part
                 </Button>
               </Group>
-            </Stack>
-          </Modal>
-
-          {lookupState === 'notfound' && (
-            <Text size="sm" c="dimmed">
-              No matches. Try fewer characters of the number (dashes optional), or a name/alias.
-            </Text>
+            </Alert>
           )}
 
           {candidates.length > 1 && (
-            <Stack gap={4}>
-              <Text size="xs" c="dimmed" fw={500}>
-                {candidates.length} matches — pick one
+            <Stack gap={6}>
+              <Text size="xs" c="dimmed" fw={600}>
+                {candidates.length} matches — select one to inspect:
               </Text>
               <Group gap={6}>
                 {candidates.map((r) => (
@@ -598,7 +632,7 @@ export function BrowseView({
                     key={r.partId}
                     size="compact-xs"
                     variant={part?.id === r.partId ? 'filled' : 'light'}
-                    onClick={() => openPart(r.partId)}
+                    onClick={() => void openPart(r.partId)}
                   >
                     {r.primaryNumber ? `${r.primaryNumber} · ` : ''}
                     {r.name}
@@ -607,88 +641,493 @@ export function BrowseView({
               </Group>
             </Stack>
           )}
+
           {lookupState === 'error' && (
-            <Text size="sm" c="red">
+            <Alert color="red" variant="light">
               {lookupErr}
-            </Text>
+            </Alert>
           )}
 
           {part && (
-            <Paper withBorder p="md">
-              <Stack gap="xs">
-                <Text fw={600}>{part.nameRaw}</Text>
-                <Group gap="xs">
-                  {part.numbers.map((n) => (
-                    <Badge key={n.value} variant={n.isPrimary ? 'filled' : 'light'} color={n.kind === 'oem' ? 'wemo' : 'gray'}>
-                      {n.value} · {n.kind}
-                      {n.brand ? ` · ${n.brand}` : ''}
-                    </Badge>
-                  ))}
-                </Group>
-                {part.colorVariants.length > 0 && (
-                  <Group gap="xs">
-                    {part.colorVariants.map((cv) => (
-                      <Badge key={cv.id} color="grape" variant="light">
-                        {cv.suffixCode} → {cv.fullNumber}
-                      </Badge>
-                    ))}
-                  </Group>
-                )}
-                {part.substitutes.length > 0 && (
-                  <Stack gap={4}>
-                    <Text size="xs" c="dimmed" fw={500}>
-                      Substitutes (manage in the Substitutes tab)
-                    </Text>
+            <Paper withBorder p="md" bg="var(--mantine-color-body)">
+              <Stack gap="sm">
+                <Group justify="space-between" align="flex-start" wrap="wrap">
+                  <div>
                     <Group gap="xs">
-                      {part.substitutes.map((s) => (
+                      <Title order={5}>{part.nameNormalized ?? part.nameRaw}</Title>
+                      {part.category && (
+                        <Badge size="xs" variant="outline" color="gray">
+                          {part.category}
+                        </Badge>
+                      )}
+                      {part.isCurrentReplacement && (
+                        <Badge color="yellow" variant="filled" leftSection={<IconStarFilled size={11} />}>
+                          {part.numbers.length > 0 ? 'Current replacement' : 'Preferred substitute'}
+                        </Badge>
+                      )}
+                    </Group>
+                    {part.nameNormalized && part.nameNormalized !== part.nameRaw && (
+                      <Text size="xs" c="dimmed">
+                        Catalog raw name: {part.nameRaw}
+                      </Text>
+                    )}
+                    {part.notes && (
+                      <Text size="sm" mt={4}>
+                        {part.notes}
+                      </Text>
+                    )}
+                  </div>
+
+                  {onManageSubstitutes && (
+                    <Button
+                      size="xs"
+                      variant="light"
+                      leftSection={<IconArrowsExchange size={14} />}
+                      onClick={() => onManageSubstitutes(part.id)}
+                    >
+                      Manage substitutes
+                    </Button>
+                  )}
+                </Group>
+
+                <div>
+                  <Text size="xs" c="dimmed" fw={600} mb={4}>
+                    Part numbers
+                  </Text>
+                  <Group gap="xs">
+                    {part.numbers.length === 0 ? (
+                      <Text size="xs" c="dimmed">
+                        No part numbers recorded.
+                      </Text>
+                    ) : (
+                      part.numbers.map((n) => (
                         <Badge
-                          key={s.partId}
-                          color={s.isCurrent ? 'yellow' : 'teal'}
-                          variant={s.isCurrent ? 'filled' : 'light'}
-                          leftSection={s.isCurrent ? <IconStarFilled size={11} /> : undefined}
-                          title={s.isCurrent ? 'Current replacement' : 'Obsolete — superseded'}
+                          key={n.value}
+                          variant={n.isPrimary ? 'filled' : 'light'}
+                          color={n.kind === 'oem' ? 'wemo' : 'gray'}
                         >
-                          {s.primaryNumber ? `${s.primaryNumber} · ` : ''}
-                          {s.name}
+                          {n.value} · {n.kind}
+                          {n.brand ? ` · ${n.brand}` : ''}
+                        </Badge>
+                      ))
+                    )}
+                  </Group>
+                </div>
+
+                {part.aliases && part.aliases.length > 0 && (
+                  <div>
+                    <Text size="xs" c="dimmed" fw={600} mb={4}>
+                      Local aliases
+                    </Text>
+                    <Group gap={6}>
+                      {part.aliases.map((al) => (
+                        <Badge key={al.id} variant="dot" color="blue">
+                          {al.term}
                         </Badge>
                       ))}
                     </Group>
-                  </Stack>
+                  </div>
                 )}
-                {part.isCurrentReplacement && (
-                  <Badge color="yellow" variant="filled" leftSection={<IconStarFilled size={11} />}>
-                    Current replacement
-                  </Badge>
-                )}
-                {part.placements.length > 0 && (
-                  <Stack gap={4}>
-                    <Text size="xs" c="dimmed" fw={500}>
-                      Appears in
+
+                {part.colorVariants.length > 0 && (
+                  <div>
+                    <Text size="xs" c="dimmed" fw={600} mb={4}>
+                      Color variants
                     </Text>
-                    {part.placements.map((pl) => (
-                      <Group key={pl.assemblyItemId} gap="xs">
-                        <Text size="sm">
-                          {pl.assemblyCode} {pl.assemblyName} · ref {pl.refNo} · {pl.machine}
-                        </Text>
-                        {pl.applicability.map((a, k) => (
-                          <ApplicabilityBadge
-                            key={k}
-                            number={a.number}
-                            variantName={a.variantName}
-                            qty={a.qty}
-                            serialFrom={a.serialFrom}
-                            serialTo={a.serialTo}
-                          />
-                        ))}
-                      </Group>
-                    ))}
-                  </Stack>
+                    <Group gap="xs">
+                      {part.colorVariants.map((cv) => (
+                        <Badge key={cv.id} color="grape" variant="light">
+                          {cv.colorCode ? `${cv.colorCode} ` : ''}
+                          {cv.suffixCode ? `(${cv.suffixCode}) ` : ''}
+                          {cv.fullNumber ? `→ ${cv.fullNumber}` : ''}
+                          {cv.colorName ? ` · ${cv.colorName}` : ''}
+                        </Badge>
+                      ))}
+                    </Group>
+                  </div>
+                )}
+
+                {part.substitutes.length > 0 && (
+                  <div>
+                    <Text size="xs" c="dimmed" fw={600} mb={4}>
+                      Substitutes
+                    </Text>
+                    <Group gap="xs">
+                      {part.substitutes.map((s) => {
+                        const statusLabel = s.isCurrent
+                          ? s.primaryNumber
+                            ? 'Current replacement'
+                            : 'Preferred substitute'
+                          : hasNumberedReplacement
+                            ? 'Obsolete'
+                            : 'Interchangeable';
+                        return (
+                          <Badge
+                            key={s.partId}
+                            color={s.isCurrent ? 'yellow' : hasNumberedReplacement ? 'gray' : 'teal'}
+                            variant={s.isCurrent ? 'filled' : 'light'}
+                            leftSection={s.isCurrent ? <IconStarFilled size={11} /> : undefined}
+                            style={{ cursor: 'pointer' }}
+                            title={`${statusLabel}${s.note ? ` — ${s.note}` : ''} (click to open)`}
+                            onClick={() => void openPart(s.partId)}
+                          >
+                            {s.primaryNumber ? `${s.primaryNumber} · ` : ''}
+                            {s.name} ({statusLabel})
+                          </Badge>
+                        );
+                      })}
+                    </Group>
+                  </div>
+                )}
+
+                {part.placements.length > 0 && (
+                  <div>
+                    <Text size="xs" c="dimmed" fw={600} mb={4}>
+                      Appears in ({part.placements.length})
+                    </Text>
+                    <Stack gap={4}>
+                      {part.placements.map((pl) => (
+                        <Group key={pl.assemblyItemId} gap="xs" wrap="wrap">
+                          <Text size="sm">
+                            <strong>{pl.machine}</strong> · {pl.assemblyCode} {pl.assemblyName} · Ref #{pl.refNo}
+                          </Text>
+                          {pl.applicability.map((a, k) => (
+                            <ApplicabilityBadge
+                              key={k}
+                              number={a.number}
+                              variantName={a.variantName}
+                              qty={a.qty}
+                              serialFrom={a.serialFrom}
+                              serialTo={a.serialTo}
+                            />
+                          ))}
+                        </Group>
+                      ))}
+                    </Stack>
+                  </div>
                 )}
               </Stack>
             </Paper>
           )}
         </Stack>
       </Card>
+
+      {/* Active Machine Assemblies & Diagrams */}
+      <Card withBorder>
+        <Stack gap="md">
+          <Group justify="space-between" align="center" wrap="wrap">
+            <Group gap="xs">
+              <ThemeIcon variant="light" size="sm">
+                <IconStack2 size={14} />
+              </ThemeIcon>
+              <Title order={5}>
+                {machine ? `Machine Catalog — ${formatMachineLabel(machine)}` : 'Machine Catalog'}
+              </Title>
+            </Group>
+            {machine && (
+              <Button
+                size="xs"
+                variant="default"
+                leftSection={<IconPencil size={14} />}
+                onClick={() => {
+                  setEditingMachine(machine);
+                  setMachineModalOpen(true);
+                }}
+              >
+                Edit Machine &amp; Variants
+              </Button>
+            )}
+          </Group>
+
+          {!machineId ? (
+            <EmptyState
+              icon={<IconPhotoScan size={24} />}
+              title="No machine selected"
+              description="Choose a machine from the top bar or create a new one to browse its exploded diagrams."
+              action={
+                <Button
+                  leftSection={<IconPlus size={16} />}
+                  onClick={() => {
+                    setEditingMachine(null);
+                    setMachineModalOpen(true);
+                  }}
+                >
+                  Create Machine
+                </Button>
+              }
+            />
+          ) : assemblies.length === 0 ? (
+            <EmptyState
+              icon={<IconPhotoScan size={24} />}
+              title="No diagrams in this machine yet"
+              description="Import a single page, a catalog PDF, or a prepared blob JSON to populate this machine's diagrams."
+              action={
+                onGoToImport && (
+                  <Button leftSection={<IconUpload size={16} />} onClick={() => onGoToImport('single')}>
+                    Import Catalog Pages
+                  </Button>
+                )
+              }
+            />
+          ) : (
+            <>
+              <SimpleGrid cols={{ base: 2, sm: 4 }} spacing="xs">
+                <StatTile label="Total Diagrams" value={assemblies.length} />
+                <StatTile label="Engine Group" value={nEngine} />
+                <StatTile label="Frame Group" value={nFrame} />
+                <StatTile label="Variants" value={variants.length} />
+              </SimpleGrid>
+
+              <Group align="flex-end" wrap="wrap">
+                <Select
+                  label="Diagram / Assembly"
+                  placeholder="Pick an assembly to inspect…"
+                  data={groupedAssemblies}
+                  value={asmId}
+                  onChange={(id) =>
+                    void openAssembly(id, {
+                      variantId: variantId ?? undefined,
+                      serial: serial.trim() || undefined,
+                    })
+                  }
+                  searchable
+                  w={{ base: '100%', sm: 380 }}
+                />
+                {variants.length > 0 && (
+                  <>
+                    <Select
+                      label="Filter by Variant"
+                      placeholder="All variants"
+                      data={variants.map((v) => ({ value: v.id, label: v.name }))}
+                      value={variantId}
+                      onChange={(v) => applyFilter(v, serial)}
+                      clearable
+                      w={170}
+                    />
+                    <TextInput
+                      label="Frame Serial"
+                      placeholder="e.g. 1008001"
+                      value={serial}
+                      onChange={(e) => setSerial(e.currentTarget.value)}
+                      onBlur={(e) => applyFilter(variantId, e.currentTarget.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') applyFilter(variantId, e.currentTarget.value);
+                      }}
+                      w={150}
+                    />
+                    {filterActive && (
+                      <Button variant="subtle" color="gray" onClick={() => applyFilter(null, '')}>
+                        Clear filter
+                      </Button>
+                    )}
+                  </>
+                )}
+                {full && onEditDots && (
+                  <Button
+                    variant="light"
+                    leftSection={<IconMapPin size={15} />}
+                    onClick={() => onEditDots(full.assembly.id)}
+                  >
+                    Edit Dots
+                  </Button>
+                )}
+              </Group>
+
+              {browseErr && (
+                <Alert color="red" variant="light">
+                  {browseErr}
+                </Alert>
+              )}
+
+              {loadingFull && (
+                <Stack gap={6}>
+                  <Skeleton height={28} />
+                  <Skeleton height={28} />
+                  <Skeleton height={28} />
+                </Stack>
+              )}
+
+              {full && !loadingFull && unmappedCount > 0 && (
+                <Alert
+                  color="orange"
+                  variant="light"
+                  icon={<IconAlertTriangle size={16} />}
+                  title={`${unmappedCount} of ${full.items.length} part position${unmappedCount === 1 ? '' : 's'} have no diagram dot yet`}
+                >
+                  <Group justify="space-between" align="center" wrap="wrap" gap="xs">
+                    <Text size="xs">
+                      Clerks can still see unmapped parts in the mobile Parts List, or you can place their callout dots
+                      in Dot Mapping.
+                    </Text>
+                    {onEditDots && (
+                      <Button size="xs" variant="light" color="orange" onClick={() => onEditDots(full.assembly.id)}>
+                        Map missing dots
+                      </Button>
+                    )}
+                  </Group>
+                </Alert>
+              )}
+
+              {full && !loadingFull && full.assembly.imageRef && (
+                <div>
+                  <Text size="xs" c="dimmed" mb={6}>
+                    Click any numbered dot to highlight its part in the table below (or click a table row to locate its
+                    dot).
+                  </Text>
+                  <div className="canvas-frame">
+                    <div className="canvas canvas-readonly" style={{ maxWidth: 880 }}>
+                      <img src={imageUrl(full.assembly.id)} alt={`${full.assembly.code} diagram`} draggable={false} />
+                      {full.items.flatMap((it) => {
+                        const isSelected = selectedItemId === it.id;
+                        const isDimmed = filterActive && it.resolutions.length === 0;
+                        return it.dots.map((d, k) => (
+                          <div
+                            key={`${it.id}-${k}`}
+                            className={`marker${isSelected ? ' marker-active' : ''}${isDimmed && !isSelected ? ' marker-dimmed' : ''}`}
+                            style={{ left: `${d.x * 100}%`, top: `${d.y * 100}%` }}
+                            title={`Ref #${it.refNo} — ${it.part?.nameNormalized ?? it.part?.nameRaw ?? 'Part'}`}
+                            onClick={() => setSelectedItemId((cur) => (cur === it.id ? null : it.id))}
+                          >
+                            {it.refNo}
+                          </div>
+                        ));
+                      })}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {full && !loadingFull && (
+                <Table.ScrollContainer minWidth={600}>
+                  <Table withTableBorder striped highlightOnHover>
+                    <Table.Thead>
+                      <Table.Tr>
+                        <Table.Th w={68}>Ref</Table.Th>
+                        <Table.Th>Part</Table.Th>
+                        <Table.Th>Applies to (Number · Variant · Qty)</Table.Th>
+                        <Table.Th w={110}>Dots</Table.Th>
+                      </Table.Tr>
+                    </Table.Thead>
+                    <Table.Tbody>
+                      {full.items.map((it) => {
+                        const isSelected = selectedItemId === it.id;
+                        const displayName = it.part?.nameNormalized ?? it.part?.nameRaw ?? '—';
+                        return (
+                          <Table.Tr
+                            key={it.id}
+                            className={isSelected ? 'row-selected' : undefined}
+                            style={{ cursor: 'pointer' }}
+                            onClick={() => setSelectedItemId((cur) => (cur === it.id ? null : it.id))}
+                          >
+                            <Table.Td fw={600}>{it.refNo}</Table.Td>
+                            <Table.Td>
+                              <Text size="sm" fw={isSelected ? 600 : 400}>
+                                {displayName}
+                              </Text>
+                              {it.part?.nameNormalized && it.part.nameNormalized !== it.part.nameRaw && (
+                                <Text size="xs" c="dimmed">
+                                  {it.part.nameRaw}
+                                </Text>
+                              )}
+                            </Table.Td>
+                            <Table.Td>
+                              {it.resolutions.length === 0 ? (
+                                <Text c="dimmed" size="xs">
+                                  {filterActive ? 'Not used on selected variant/serial' : '—'}
+                                </Text>
+                              ) : (
+                                <Group gap={4}>
+                                  {it.resolutions.map((r: Resolution) => (
+                                    <ApplicabilityBadge
+                                      key={r.id}
+                                      number={r.partNumberValue}
+                                      variantName={r.variantName}
+                                      qty={r.qty}
+                                      serialFrom={r.serialFrom}
+                                      serialTo={r.serialTo}
+                                    />
+                                  ))}
+                                </Group>
+                              )}
+                            </Table.Td>
+                            <Table.Td>
+                              {it.dots.length === 0 ? (
+                                <Badge size="xs" color="orange" variant="light">
+                                  Unmapped
+                                </Badge>
+                              ) : (
+                                <Badge size="xs" color="green" variant="light">
+                                  {it.dots.length} dot{it.dots.length === 1 ? '' : 's'}
+                                </Badge>
+                              )}
+                            </Table.Td>
+                          </Table.Tr>
+                        );
+                      })}
+                    </Table.Tbody>
+                  </Table>
+                </Table.ScrollContainer>
+              )}
+
+              {full && !loadingFull && full.serviceItems && full.serviceItems.length > 0 && (
+                <Stack gap="xs">
+                  <Group gap="xs">
+                    <ThemeIcon variant="light" size="sm" color="blue">
+                      <IconClock size={14} />
+                    </ThemeIcon>
+                    <Title order={6}>Workshop Labor / FRT ({full.serviceItems.length})</Title>
+                  </Group>
+                  <Table withTableBorder striped>
+                    <Table.Thead>
+                      <Table.Tr>
+                        <Table.Th w={80}>Ref</Table.Th>
+                        <Table.Th>Service Item</Table.Th>
+                        <Table.Th w={100}>FRT (hrs)</Table.Th>
+                      </Table.Tr>
+                    </Table.Thead>
+                    <Table.Tbody>
+                      {full.serviceItems.map((svc) => (
+                        <Table.Tr key={svc.id}>
+                          <Table.Td>{svc.refNo ?? '—'}</Table.Td>
+                          <Table.Td>
+                            {svc.name}
+                            {svc.note && (
+                              <Text size="xs" c="dimmed">
+                                {svc.note}
+                              </Text>
+                            )}
+                          </Table.Td>
+                          <Table.Td>{svc.frtHours != null ? `${svc.frtHours.toFixed(1)} h` : '—'}</Table.Td>
+                        </Table.Tr>
+                      ))}
+                    </Table.Tbody>
+                  </Table>
+                </Stack>
+              )}
+            </>
+          )}
+        </Stack>
+      </Card>
+
+      <MachineModal
+        opened={machineModalOpen}
+        onClose={() => setMachineModalOpen(false)}
+        machine={editingMachine}
+        variants={variants}
+        onSaved={onMachinesChanged}
+        onDeleted={onMachinesChanged}
+        onVariantAdded={() => machineId && loadMachineData(machineId)}
+      />
+
+      <CreatePartModal
+        opened={createPartOpen}
+        onClose={closeCreatePart}
+        defaultNumber={lookupNo.trim()}
+        onCreated={(partId, num) => {
+          setLookupNo(num);
+          void openPart(partId);
+        }}
+      />
     </Stack>
   );
 }

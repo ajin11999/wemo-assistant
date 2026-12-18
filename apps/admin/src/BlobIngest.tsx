@@ -18,6 +18,7 @@ import {
 } from '@mantine/core';
 import {
   IconAlertCircle,
+  IconAlertTriangle,
   IconCheck,
   IconDatabaseImport,
   IconFileUpload,
@@ -25,6 +26,7 @@ import {
   IconX,
 } from '@tabler/icons-react';
 import { api } from './api';
+import { formatMachineLabel } from './components/UiHelpers';
 import {
   BLOB_MAX_BYTES,
   BLOB_MAX_PAGES,
@@ -39,6 +41,7 @@ import type {
   BlobMachineHint,
   ExtractedColorPage,
   ExtractedPage,
+  Machine,
   PreviewEntry,
 } from './types';
 
@@ -81,11 +84,29 @@ function hintLabel(h: BlobMachineHint | null | undefined): string | null {
   return parts.length ? parts.join(' · ') : null;
 }
 
+function hintLooksDifferent(hint: BlobMachineHint | null, machine?: Machine): boolean {
+  if (!hint || !machine) return false;
+  const target = `${machine.brand} ${machine.model} ${machine.typeCode ?? ''} ${machine.kCode ?? ''}`.toLowerCase();
+  const model = hint.model?.trim().toLowerCase();
+  if (model && model.length >= 3 && !target.includes(model.split(/\s+/)[0])) return true;
+  const brand = hint.brand?.trim().toLowerCase();
+  if (brand && !target.includes(brand)) return true;
+  return false;
+}
+
 function cropToDataUrl(crop: NonNullable<StagedPage['crop']>): string {
   return `data:${crop.mediaType};base64,${crop.base64}`;
 }
 
-export function BlobIngest({ machineId, onCommitted }: { machineId: string; onCommitted: () => void }) {
+export function BlobIngest({
+  machineId,
+  machine,
+  onCommitted,
+}: {
+  machineId: string;
+  machine?: Machine;
+  onCommitted: () => void;
+}) {
   const [pages, setPages] = useState<StagedPage[]>([]);
   const [fileName, setFileName] = useState('');
   const [hint, setHint] = useState<BlobMachineHint | null>(null);
@@ -155,7 +176,7 @@ export function BlobIngest({ machineId, onCommitted }: { machineId: string; onCo
       setHint((pkg.machineHint as BlobMachineHint) ?? null);
       setSources(pkg.sources ?? Array.from(new Set(staged.map((s) => s.source))));
       setSourceFilter('all');
-      notifySuccess(`Staged ${staged.length} pages`, 'Nothing is written yet — preview matches, then Commit all.');
+      notifySuccess(`Staged ${staged.length} pages`, 'Nothing is saved yet — preview matches, then Commit all.');
     } catch (e) {
       setPages([]);
       setErr(e instanceof Error ? e.message : String(e));
@@ -166,7 +187,9 @@ export function BlobIngest({ machineId, onCommitted }: { machineId: string; onCo
     const set = new Set<string>();
     for (const p of pages) {
       if (p.type === 'assembly' && p.assemblyExtracted) {
-        for (const it of p.assemblyExtracted.items) for (const pn of it.partNumbers) if (pn.value.trim()) set.add(pn.value.trim());
+        for (const it of p.assemblyExtracted.items) {
+          for (const pn of it.partNumbers) if (pn.value.trim()) set.add(pn.value.trim());
+        }
       } else if (p.type === 'color' && p.colorExtracted) {
         for (const it of p.colorExtracted.items) if (it.baseNumber.trim()) set.add(it.baseNumber.trim());
       }
@@ -187,7 +210,7 @@ export function BlobIngest({ machineId, onCommitted }: { machineId: string; onCo
       const nNew = results.filter((r) => !r.found).length;
       notifySuccess('Preview done', `${results.length - nNew} exist · ${nNew} new — review badges, then Commit all.`);
     } catch (e) {
-      setErr(String(e));
+      setErr(e instanceof Error ? e.message : String(e));
     } finally {
       setPreviewBusy(false);
     }
@@ -219,7 +242,7 @@ export function BlobIngest({ machineId, onCommitted }: { machineId: string; onCo
           if (p.crop || pageHasDiagram(ex)) {
             try {
               const n = await commitBlobCrop(summary.assemblyId, ex, p.crop);
-              mapNote = n > 0 ? `, ${n} dots` : (p.crop ? ', image uploaded' : '');
+              mapNote = n > 0 ? `, ${n} dots` : p.crop ? ', image uploaded' : '';
             } catch {
               /* dots best-effort */
             }
@@ -235,7 +258,7 @@ export function BlobIngest({ machineId, onCommitted }: { machineId: string; onCo
         }
       } catch (e2) {
         failed++;
-        patch(p.seq, { status: 'error', error: String(e2) });
+        patch(p.seq, { status: 'error', error: e2 instanceof Error ? e2.message : String(e2) });
       } finally {
         done++;
         setPhase({ label: 'Committing', done, total: targets.length });
@@ -252,6 +275,8 @@ export function BlobIngest({ machineId, onCommitted }: { machineId: string; onCo
   const nAssembly = pages.filter((p) => p.type === 'assembly').length;
   const nColor = pages.filter((p) => p.type === 'color').length;
   const hintText = hintLabel(hint);
+  const mismatch = hintLooksDifferent(hint, machine);
+  const targetLabel = machine ? formatMachineLabel(machine) : 'selected machine';
   const visible = sourceFilter === 'all' ? pages : pages.filter((p) => p.source === sourceFilter);
   const previewCounts = useMemo(() => {
     if (!preview) return null;
@@ -279,19 +304,18 @@ export function BlobIngest({ machineId, onCommitted }: { machineId: string; onCo
   }
 
   return (
-    <Stack>
+    <Stack gap="md">
       {pages.length === 0 ? (
         <Card withBorder>
           <Stack align="center" gap={6} py="lg">
             <ThemeIcon variant="light" size="xl" radius="xl">
               <IconFileUpload size={26} />
             </ThemeIcon>
-            <Text fw={500}>Import one machine's ingest blob</Text>
+            <Text fw={500}>Import a prepared catalog blob (JSON)</Text>
             <Text size="xs" c="dimmed" ta="center" maw={560}>
-              Single JSON file produced offline from this machine's catalog PDFs (multi-PDF compacted into one blob —
-              see docs/blob-ingest.md). Nothing is written on upload: pages stage below for preview, then commit to
-              the machine selected in the header. Hard caps: {BLOB_MAX_PAGES} pages,{' '}
-              {BLOB_MAX_BYTES / 1024 / 1024} MB — split larger catalogs by group.
+              Single JSON file produced offline from one machine's catalog PDFs. Nothing is written on upload: pages
+              stage below so you can verify the target machine and preview existing parts before committing. Caps:{' '}
+              {BLOB_MAX_PAGES} pages, {BLOB_MAX_BYTES / 1024 / 1024} MB.
             </Text>
             <FileButton onChange={onFile} accept="application/json,.json">
               {(props) => (
@@ -303,43 +327,77 @@ export function BlobIngest({ machineId, onCommitted }: { machineId: string; onCo
           </Stack>
         </Card>
       ) : (
-        <Group align="center">
-          <FileButton onChange={onFile} accept="application/json,.json">
-            {(props) => (
-              <Button variant="default" leftSection={<IconFileUpload size={16} />} {...props}>
-                Replace file
-              </Button>
-            )}
-          </FileButton>
-          <Button variant="subtle" color="gray" onClick={() => { setPages([]); setPreview(null); setFileName(''); }} disabled={!!phase}>
-            Clear
-          </Button>
-          <Text size="sm" c="dimmed">
-            {fileName} · {pages.length} pages · {nAssembly} assembly · {nColor} color
-            {hintText ? ` · hint: ${hintText}` : ''}
-          </Text>
-          {sources.length > 1 && (
-            <Select
+        <Card withBorder>
+          <Group align="center" wrap="wrap" gap="xs">
+            <FileButton onChange={onFile} accept="application/json,.json">
+              {(props) => (
+                <Button variant="default" size="xs" leftSection={<IconFileUpload size={14} />} {...props}>
+                  Replace file
+                </Button>
+              )}
+            </FileButton>
+            <Button
+              variant="subtle"
               size="xs"
-              w={220}
-              data={['all', ...sources]}
-              value={sourceFilter}
-              onChange={(v) => setSourceFilter(v ?? 'all')}
-              allowDeselect={false}
-            />
-          )}
-          <Button variant="light" leftSection={<IconSearch size={16} />} onClick={runPreview} loading={previewBusy} disabled={!!phase}>
-            Preview matches
-          </Button>
-          <Button color="green" leftSection={<IconDatabaseImport size={16} />} onClick={commitAll} disabled={!!phase}>
-            Commit all
-          </Button>
-          {previewCounts && (
-            <Text size="sm" c="dimmed">
-              {previewCounts.exist} exist · {previewCounts.fresh} new
+              color="gray"
+              onClick={() => {
+                setPages([]);
+                setPreview(null);
+                setFileName('');
+                setHint(null);
+              }}
+              disabled={!!phase}
+            >
+              Clear
+            </Button>
+            <Text size="xs" c="dimmed">
+              <strong>{fileName}</strong> · {pages.length} pages ({nAssembly} assembly, {nColor} color)
+              {hintText ? ` · blob hint: ${hintText}` : ''}
             </Text>
-          )}
-        </Group>
+            {sources.length > 1 && (
+              <Select
+                size="xs"
+                w={200}
+                data={['all', ...sources]}
+                value={sourceFilter}
+                onChange={(v) => setSourceFilter(v ?? 'all')}
+                allowDeselect={false}
+              />
+            )}
+            <Button
+              size="xs"
+              variant="light"
+              leftSection={<IconSearch size={14} />}
+              onClick={() => void runPreview()}
+              loading={previewBusy}
+              disabled={!!phase}
+            >
+              Preview matches
+            </Button>
+            <Button
+              size="xs"
+              color="green"
+              leftSection={<IconDatabaseImport size={14} />}
+              onClick={() => void commitAll()}
+              disabled={!!phase}
+            >
+              Commit all to {targetLabel}
+            </Button>
+            {previewCounts && (
+              <Text size="xs" c="dimmed">
+                {previewCounts.exist} exist · {previewCounts.fresh} new
+              </Text>
+            )}
+          </Group>
+        </Card>
+      )}
+
+      {mismatch && (
+        <Alert color="orange" variant="light" icon={<IconAlertTriangle size={18} />} title="Check target machine!">
+          This blob file's machine hint is <strong>{hintText}</strong>, but you currently have{' '}
+          <strong>{targetLabel}</strong> selected in the top bar. Switch the selected machine above if this is not
+          intentional.
+        </Alert>
       )}
 
       {phase && (
@@ -388,11 +446,15 @@ export function BlobIngest({ machineId, onCommitted }: { machineId: string; onCo
                   </Group>
                   {m && (
                     <Text size="xs" c="dimmed">
-                      {m.exist}∪{m.fresh}+
+                      {m.exist} exist · {m.fresh} new
                     </Text>
                   )}
                 </Group>
-                <Text size="xs" c={p.status === 'error' ? 'red' : p.status === 'committed' ? 'green' : 'dimmed'} lineClamp={3}>
+                <Text
+                  size="xs"
+                  c={p.status === 'error' ? 'red' : p.status === 'committed' ? 'green' : 'dimmed'}
+                  lineClamp={3}
+                >
                   {p.status}
                   {`: ${title}`}
                   {p.info ? ` — ${p.info}` : ''}

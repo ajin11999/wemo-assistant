@@ -12,10 +12,12 @@ import type {
   ExtractedColorPage,
   ExtractedPage,
   FullAssembly,
+  Machine,
+  MachineColor,
+  MachinePatch,
+  MachineVariant,
   MaintenanceItem,
   MaintenanceRecord,
-  Machine,
-  MachineVariant,
   PartFull,
   PreviewEntry,
   Proposal,
@@ -43,7 +45,7 @@ async function req<T>(path: string, opts: ReqOpts = {}): Promise<T> {
     body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
   });
   const text = await res.text();
-  let data: any = null;
+  let data: unknown = null;
   if (text) {
     try {
       data = JSON.parse(text);
@@ -51,7 +53,10 @@ async function req<T>(path: string, opts: ReqOpts = {}): Promise<T> {
       throw new Error(`Server error (${res.status} ${res.statusText}): ${text.slice(0, 150)}`);
     }
   }
-  if (!res.ok) throw new Error(data?.error ?? data?.message ?? res.statusText);
+  if (!res.ok) {
+    const errObj = data as { error?: string; message?: string } | null;
+    throw new Error(errObj?.error ?? errObj?.message ?? res.statusText);
+  }
   return data as T;
 }
 
@@ -59,12 +64,23 @@ export const imageUrl = (assemblyId: string) => `${BASE}/assemblies/${assemblyId
 
 export const api = {
   listMachines: () => req<Machine[]>('/machines'),
-  createMachine: (m: { brand: string; model: string }) =>
+  createMachine: (m: { brand: string; model: string } & MachinePatch) =>
     req<Machine>('/machines', { method: 'POST', admin: true, body: m }),
-  updateMachine: (id: string, patch: { brand?: string; model?: string }) =>
+  updateMachine: (id: string, patch: MachinePatch) =>
     req<Machine>(`/machines/${encodeURIComponent(id)}`, { method: 'PATCH', admin: true, body: patch }),
   deleteMachine: (id: string) =>
     req<{ ok: boolean }>(`/machines/${encodeURIComponent(id)}`, { method: 'DELETE', admin: true }),
+  listVariants: (machineId: string) =>
+    req<MachineVariant[]>(`/machines/${encodeURIComponent(machineId)}/variants`),
+  createVariant: (machineId: string, name: string, note?: string) =>
+    req<MachineVariant>(`/machines/${encodeURIComponent(machineId)}/variants`, {
+      method: 'POST',
+      admin: true,
+      body: { name, note },
+    }),
+  listColors: (machineId: string) =>
+    req<MachineColor[]>(`/machines/${encodeURIComponent(machineId)}/colors`),
+
   ingestPage: (imageBase64: string, mediaType: string, mapDots = true) =>
     req<{ extracted: ExtractedPage }>('/ingest/page', {
       method: 'POST',
@@ -95,10 +111,9 @@ export const api = {
       admin: true,
       body: { machineId, extracted },
     }),
+
   listAssemblies: (machineId: string) =>
     req<Assembly[]>(`/assemblies?machineId=${encodeURIComponent(machineId)}`),
-  listVariants: (machineId: string) =>
-    req<MachineVariant[]>(`/machines/${encodeURIComponent(machineId)}/variants`),
   getAssemblyFull: (id: string, filter?: { variantId?: string; serial?: string }) => {
     const params = new URLSearchParams();
     if (filter?.variantId) params.set('variantId', filter.variantId);
@@ -118,9 +133,15 @@ export const api = {
       admin: true,
       body: { dots },
     }),
+
   lookupPart: (number: string) => req<PartFull>(`/parts?number=${encodeURIComponent(number)}`),
-  createPart: (part: { nameRaw: string; nameNormalized?: string; category?: string; partNumber: string; brand?: string }) =>
-    req<{ ok: boolean; partId: string }>('/parts', { method: 'POST', admin: true, body: part }),
+  createPart: (part: {
+    nameRaw: string;
+    nameNormalized?: string;
+    category?: string;
+    partNumber: string;
+    brand?: string;
+  }) => req<{ ok: boolean; partId: string }>('/parts', { method: 'POST', admin: true, body: part }),
   searchParts: (q: string) => req<{ results: SearchResult[] }>(`/parts/search?q=${encodeURIComponent(q)}`),
   getPart: (id: string) => req<PartFull>(`/parts/${encodeURIComponent(id)}`),
   addSubstitute: (partId: string, substitutePartId: string, note?: string) =>
@@ -144,21 +165,25 @@ export const api = {
       method: 'DELETE',
       admin: true,
     }),
+
   adminChat: (messages: ChatMessage[]) =>
     req<{ reply: string; proposals: Proposal[] }>('/admin/chat', { method: 'POST', admin: true, body: { messages } }),
   applyCorrection: (proposal: CorrectionProposal) =>
-    req<{ ok: boolean; summary: string }>('/admin/corrections/apply', { method: 'POST', admin: true, body: { proposal } }),
+    req<{ ok: boolean; summary: string }>('/admin/corrections/apply', {
+      method: 'POST',
+      admin: true,
+      body: { proposal },
+    }),
   checkAuth: () => req<{ ok: boolean }>('/auth/check', { admin: true }),
   getAiSettings: () => req<AiSettings>('/settings/ai', { admin: true }),
   saveAiSettings: (
     s: Partial<Pick<AiSettings, 'chatProvider' | 'chatModel' | 'visionModel' | 'anthropicKey' | 'deepseekKey'>>,
-  ) =>
-    req<AiSettings>('/settings/ai', { method: 'PUT', admin: true, body: s }),
+  ) => req<AiSettings>('/settings/ai', { method: 'PUT', admin: true, body: s }),
 
   // CRM API methods
   listCustomers: () => req<Customer[]>('/customers', { admin: true }),
   getCustomer: (id: string) => req<Customer>(`/customers/${encodeURIComponent(id)}`, { admin: true }),
-  createCustomer: (customer: Omit<Customer, 'id' | 'createdAt' | 'updatedAt' | 'deletedAt'>) =>
+  createCustomer: (customer: Partial<Omit<Customer, 'id' | 'createdAt' | 'updatedAt' | 'deletedAt'>> & { name: string }) =>
     req<Customer>('/customers', { method: 'POST', admin: true, body: customer }),
   updateCustomer: (id: string, customer: Partial<Customer>) =>
     req<Customer>(`/customers/${encodeURIComponent(id)}`, { method: 'PUT', admin: true, body: customer }),
@@ -168,12 +193,23 @@ export const api = {
     req<CustomerVehicle[]>(`/customers/${encodeURIComponent(customerId)}/vehicles`, { admin: true }),
   getCustomerRecords: (customerId: string) =>
     req<MaintenanceRecord[]>(`/customers/${encodeURIComponent(customerId)}/records`, { admin: true }),
-  createCustomerVehicle: (customerId: string, vehicle: Omit<CustomerVehicle, 'id' | 'createdAt' | 'updatedAt' | 'deletedAt' | 'customerId'>) =>
-    req<CustomerVehicle>(`/customers/${encodeURIComponent(customerId)}/vehicles`, { method: 'POST', admin: true, body: vehicle }),
+  createCustomerVehicle: (
+    customerId: string,
+    vehicle: Partial<Omit<CustomerVehicle, 'id' | 'createdAt' | 'updatedAt' | 'deletedAt' | 'customerId'>> & {
+      machineId: string;
+    },
+  ) => req<CustomerVehicle>(`/customers/${encodeURIComponent(customerId)}/vehicles`, {
+    method: 'POST',
+    admin: true,
+    body: vehicle,
+  }),
 
   listVehicles: (search?: string) => {
     const qs = search ? `?search=${encodeURIComponent(search)}` : '';
-    return req<(CustomerVehicle & { customerName: string; machineBrand: string; machineModel: string })[]>(`/vehicles${qs}`, { admin: true });
+    return req<(CustomerVehicle & { customerName: string; machineBrand: string; machineModel: string })[]>(
+      `/vehicles${qs}`,
+      { admin: true },
+    );
   },
   getVehicle: (id: string) => req<CustomerVehicle>(`/vehicles/${encodeURIComponent(id)}`, { admin: true }),
   updateVehicle: (id: string, vehicle: Partial<CustomerVehicle>) =>
@@ -192,8 +228,13 @@ export const api = {
     return req<MaintenanceRecord[]>(`/records${queryString ? `?${queryString}` : ''}`, { admin: true });
   },
   getRecord: (id: string) => req<MaintenanceRecord>(`/records/${encodeURIComponent(id)}`, { admin: true }),
-  createRecord: (record: Omit<MaintenanceRecord, 'id' | 'createdAt' | 'updatedAt' | 'deletedAt'>) =>
-    req<MaintenanceRecord>('/records', { method: 'POST', admin: true, body: record }),
+  createRecord: (
+    record: Partial<Omit<MaintenanceRecord, 'id' | 'createdAt' | 'updatedAt' | 'deletedAt'>> & {
+      customerId: string;
+      type: 'service' | 'purchase';
+      description: string;
+    },
+  ) => req<MaintenanceRecord>('/records', { method: 'POST', admin: true, body: record }),
   updateRecord: (id: string, record: Partial<MaintenanceRecord>) =>
     req<MaintenanceRecord>(`/records/${encodeURIComponent(id)}`, { method: 'PUT', admin: true, body: record }),
   deleteRecord: (id: string) =>
@@ -202,8 +243,17 @@ export const api = {
     req<MaintenanceItem[]>(`/records/${encodeURIComponent(recordId)}/items`, { admin: true }),
 
   getItem: (id: string) => req<MaintenanceItem>(`/record-items/${encodeURIComponent(id)}`, { admin: true }),
-  createItem: (recordId: string, item: Omit<MaintenanceItem, 'id' | 'createdAt' | 'updatedAt' | 'deletedAt' | 'maintenanceRecordId'>) =>
-    req<MaintenanceItem>(`/record-items/${encodeURIComponent(recordId)}/items`, { method: 'POST', admin: true, body: item }),
+  createItem: (
+    recordId: string,
+    item: Partial<Omit<MaintenanceItem, 'id' | 'createdAt' | 'updatedAt' | 'deletedAt' | 'maintenanceRecordId'>> & {
+      category: string;
+    },
+  ) =>
+    req<MaintenanceItem>(`/record-items/${encodeURIComponent(recordId)}/items`, {
+      method: 'POST',
+      admin: true,
+      body: item,
+    }),
   updateItem: (id: string, item: Partial<MaintenanceItem>) =>
     req<MaintenanceItem>(`/record-items/${encodeURIComponent(id)}`, { method: 'PUT', admin: true, body: item }),
   deleteItem: (id: string) =>
@@ -216,6 +266,8 @@ export const api = {
     if (days) qs.set('days', String(days));
     if (limit) qs.set('limit', String(limit));
     const queryString = qs.toString();
-    return req<WarrantyExpiryResponse>(`/stats/warranty/expiring${queryString ? `?${queryString}` : ''}`, { admin: true });
+    return req<WarrantyExpiryResponse>(`/stats/warranty/expiring${queryString ? `?${queryString}` : ''}`, {
+      admin: true,
+    });
   },
 };

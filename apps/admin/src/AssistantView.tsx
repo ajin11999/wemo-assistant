@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import {
   ActionIcon,
+  Alert,
   Badge,
   Box,
   Button,
@@ -8,6 +9,7 @@ import {
   Group,
   Paper,
   ScrollArea,
+  SimpleGrid,
   Stack,
   Table,
   Text,
@@ -15,8 +17,18 @@ import {
   ThemeIcon,
   Title,
 } from '@mantine/core';
-import { IconArrowRight, IconCheck, IconRobot, IconSend, IconSparkles, IconX } from '@tabler/icons-react';
+import {
+  IconArrowRight,
+  IconCheck,
+  IconRobot,
+  IconSend,
+  IconShieldCheck,
+  IconSparkles,
+  IconTrash,
+  IconX,
+} from '@tabler/icons-react';
 import { api } from './api';
+import { PageHeader } from './components/UiHelpers';
 import { Markdown } from './Markdown';
 import { notifyError, notifySuccess } from './notify';
 import type { ChatMessage, Proposal } from './types';
@@ -36,7 +48,8 @@ const TYPE_LABEL: Record<string, string> = {
 const SUGGESTIONS = [
   'Normalize the name of part 12200-KVY-900',
   'Add the Indonesian alias "paking kepala" to the cylinder head gasket',
-  'Find parts whose name is still in raw ALL-CAPS catalog form',
+  'Find parts whose name is still in ALL-CAPS catalog form',
+  'Check if there are duplicate bearing parts we should merge or link as substitutes',
 ];
 
 function fmt(v: unknown): string {
@@ -44,9 +57,20 @@ function fmt(v: unknown): string {
   return String(v);
 }
 
-function ProposalCard({ p, onApprove, onReject }: { p: TrackedProposal; onApprove: () => void; onReject: () => void }) {
+function ProposalCard({
+  p,
+  applying,
+  onApprove,
+  onReject,
+}: {
+  p: TrackedProposal;
+  applying: boolean;
+  onApprove: () => void;
+  onReject: () => void;
+}) {
   const isMerge = p.proposal.type === 'merge';
   const keys = [...new Set([...Object.keys(p.before ?? {}), ...Object.keys(p.after ?? {})])];
+
   return (
     <Card withBorder radius="md" padding="sm">
       <Stack gap="xs">
@@ -66,7 +90,11 @@ function ProposalCard({ p, onApprove, onReject }: { p: TrackedProposal; onApprov
               </Text>
             )}
           </Box>
-          {p.status === 'applied' && <Badge color="green" leftSection={<IconCheck size={12} />}>Applied</Badge>}
+          {p.status === 'applied' && (
+            <Badge color="green" leftSection={<IconCheck size={12} />}>
+              Applied
+            </Badge>
+          )}
           {p.status === 'rejected' && <Badge color="gray">Rejected</Badge>}
           {p.status === 'error' && <Badge color="red">Failed</Badge>}
         </Group>
@@ -74,7 +102,7 @@ function ProposalCard({ p, onApprove, onReject }: { p: TrackedProposal; onApprov
         {isMerge && (
           <Box p="xs" style={{ background: 'var(--mantine-color-orange-light)', borderRadius: 6 }}>
             <Text size="xs" c="dimmed">
-              Remove (its data moves over)
+              Remove (all data moves over)
             </Text>
             <Text size="sm" td="line-through" c="dimmed" ff="monospace">
               {String(p.before?.remove ?? '')}
@@ -123,11 +151,23 @@ function ProposalCard({ p, onApprove, onReject }: { p: TrackedProposal; onApprov
 
         {p.status === 'pending' && (
           <Group gap="xs" justify="flex-end">
-            <Button size="xs" variant="default" leftSection={<IconX size={14} />} onClick={onReject}>
+            <Button
+              size="xs"
+              variant="default"
+              leftSection={<IconX size={14} />}
+              disabled={applying}
+              onClick={onReject}
+            >
               Reject
             </Button>
-            <Button size="xs" color="green" leftSection={<IconCheck size={14} />} onClick={onApprove}>
-              Approve & apply
+            <Button
+              size="xs"
+              color="green"
+              leftSection={<IconCheck size={14} />}
+              loading={applying}
+              onClick={onApprove}
+            >
+              Approve &amp; apply
             </Button>
           </Group>
         )}
@@ -139,11 +179,13 @@ function ProposalCard({ p, onApprove, onReject }: { p: TrackedProposal; onApprov
 export function AssistantView() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [proposals, setProposals] = useState<TrackedProposal[]>([]);
+  const [applyingId, setApplyingId] = useState<string | null>(null);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
   const viewport = useRef<HTMLDivElement>(null);
 
-  const scrollDown = () => requestAnimationFrame(() => viewport.current?.scrollTo({ top: viewport.current.scrollHeight }));
+  const scrollDown = () =>
+    requestAnimationFrame(() => viewport.current?.scrollTo({ top: viewport.current.scrollHeight }));
 
   async function send(text: string) {
     const content = text.trim();
@@ -156,9 +198,11 @@ export function AssistantView() {
     try {
       const { reply, proposals: newProps } = await api.adminChat(next);
       setMessages([...next, { role: 'assistant', content: reply }]);
-      if (newProps.length) setProposals((cur) => [...cur, ...newProps.map((p) => ({ ...p, status: 'pending' as Status }))]);
+      if (newProps.length) {
+        setProposals((cur) => [...cur, ...newProps.map((p) => ({ ...p, status: 'pending' as Status }))]);
+      }
     } catch (e) {
-      setMessages([...next, { role: 'assistant', content: `⚠️ ${String(e)}` }]);
+      setMessages([...next, { role: 'assistant', content: `Error: ${e instanceof Error ? e.message : String(e)}` }]);
     } finally {
       setBusy(false);
       scrollDown();
@@ -166,14 +210,18 @@ export function AssistantView() {
   }
 
   async function approve(p: TrackedProposal) {
-    setProposals((cur) => cur.map((x) => (x.id === p.id ? { ...x, status: 'pending' } : x)));
+    if (applyingId) return;
+    setApplyingId(p.id);
     try {
       const { summary } = await api.applyCorrection(p.proposal);
       setProposals((cur) => cur.map((x) => (x.id === p.id ? { ...x, status: 'applied' } : x)));
       notifySuccess('Applied', `${summary} · ${p.partLabel}`);
     } catch (e) {
-      setProposals((cur) => cur.map((x) => (x.id === p.id ? { ...x, status: 'error', error: String(e) } : x)));
-      notifyError('Could not apply', String(e));
+      const msg = e instanceof Error ? e.message : String(e);
+      setProposals((cur) => cur.map((x) => (x.id === p.id ? { ...x, status: 'error', error: msg } : x)));
+      notifyError('Could not apply', msg);
+    } finally {
+      setApplyingId(null);
     }
   }
 
@@ -184,109 +232,163 @@ export function AssistantView() {
   const pending = proposals.filter((p) => p.status === 'pending').length;
 
   return (
-    <Group align="flex-start" gap="md" wrap="nowrap" style={{ height: 'calc(100vh - 160px)' }}>
-      {/* Chat column */}
-      <Stack gap="sm" style={{ flex: 1, minWidth: 0, height: '100%' }}>
-        <ScrollArea style={{ flex: 1 }} viewportRef={viewport}>
-          <Stack gap="sm" p="xs">
-            {messages.length === 0 && (
-              <Stack gap="sm" align="center" py="xl">
-                <ThemeIcon size={48} radius="xl" variant="light">
-                  <IconSparkles size={26} />
-                </ThemeIcon>
-                <Text fw={600}>Catalog-correction assistant</Text>
-                <Text size="sm" c="dimmed" ta="center" maw={420}>
-                  Ask me to normalize names, add aliases, or fix part numbers. I draft proposals — nothing changes until
-                  you approve.
-                </Text>
-                <Stack gap={6} mt="sm">
-                  {SUGGESTIONS.map((s) => (
-                    <Button key={s} variant="light" size="xs" onClick={() => send(s)}>
-                      {s}
-                    </Button>
-                  ))}
-                </Stack>
-              </Stack>
-            )}
-            {messages.map((m, i) => (
-              <Group key={i} justify={m.role === 'user' ? 'flex-end' : 'flex-start'} align="flex-start" wrap="nowrap">
-                {m.role === 'assistant' && (
-                  <ThemeIcon size="sm" radius="xl" variant="light" mt={4}>
-                    <IconRobot size={14} />
-                  </ThemeIcon>
-                )}
-                <Paper
-                  withBorder
-                  radius="md"
-                  px="sm"
-                  py={6}
-                  bg={m.role === 'user' ? 'var(--mantine-primary-color-light)' : undefined}
-                  maw="80%"
-                >
-                  {m.role === 'assistant' ? (
-                    <Markdown>{m.content}</Markdown>
-                  ) : (
-                    <Text size="sm" style={{ whiteSpace: 'pre-wrap' }}>
-                      {m.content}
-                    </Text>
-                  )}
-                </Paper>
-              </Group>
-            ))}
-            {busy && (
-              <Text size="xs" c="dimmed">
-                Thinking…
-              </Text>
-            )}
-          </Stack>
-        </ScrollArea>
-        <Group gap="xs" align="flex-end">
-          <Textarea
-            style={{ flex: 1 }}
-            placeholder="Ask the assistant to correct catalog data…"
-            autosize
-            minRows={1}
-            maxRows={4}
-            value={input}
-            onChange={(e) => setInput(e.currentTarget.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey) {
-                e.preventDefault();
-                void send(input);
-              }
-            }}
-          />
-          <ActionIcon size={36} variant="filled" aria-label="Send" loading={busy} onClick={() => send(input)}>
-            <IconSend size={18} />
-          </ActionIcon>
-        </Group>
-      </Stack>
+    <Stack gap="md">
+      <PageHeader
+        title="Catalog Correction Assistant"
+        description="Ask the AI to normalize names, add Indonesian aliases, fix numbers, merge duplicates, or suggest substitutes."
+        actions={
+          messages.length > 0 && (
+            <Button
+              size="xs"
+              variant="subtle"
+              color="gray"
+              leftSection={<IconTrash size={14} />}
+              onClick={() => {
+                setMessages([]);
+                setProposals([]);
+              }}
+            >
+              Clear chat
+            </Button>
+          )
+        }
+      />
 
-      {/* Proposals column */}
-      <Stack gap="sm" style={{ width: 420, height: '100%' }}>
-        <Group gap="xs">
-          <Title order={5}>Proposals</Title>
-          {pending > 0 && (
-            <Badge size="sm" variant="filled">
-              {pending} pending
-            </Badge>
-          )}
-        </Group>
-        <ScrollArea style={{ flex: 1 }}>
-          <Stack gap="sm" pr="xs">
-            {proposals.length === 0 ? (
-              <Text size="sm" c="dimmed">
-                Proposals from the assistant appear here. Review the before → after, then approve to apply.
-              </Text>
-            ) : (
-              proposals
-                .slice()
-                .reverse()
-                .map((p) => <ProposalCard key={p.id} p={p} onApprove={() => approve(p)} onReject={() => reject(p)} />)
-            )}
-          </Stack>
-        </ScrollArea>
-      </Stack>
-    </Group>
+      <Alert color="teal" variant="light" py="xs" icon={<IconShieldCheck size={16} />}>
+        <Text size="xs">
+          <strong>Safe mode:</strong> the assistant never modifies your database directly. Every change appears as a
+          before/after proposal card for you to review and approve.
+        </Text>
+      </Alert>
+
+      <SimpleGrid cols={{ base: 1, lg: 2 }} spacing="md">
+        <Card withBorder h={560} style={{ display: 'flex', flexDirection: 'column' }}>
+            <ScrollArea style={{ flex: 1 }} viewportRef={viewport}>
+              <Stack gap="sm" p="xs">
+                {messages.length === 0 && (
+                  <Stack gap="sm" align="center" py="lg">
+                    <ThemeIcon size={48} radius="xl" variant="light">
+                      <IconSparkles size={24} />
+                    </ThemeIcon>
+                    <Text fw={600}>What would you like to clean up?</Text>
+                    <Stack gap={6} mt="xs" w="100%" maw={460}>
+                      {SUGGESTIONS.map((s) => (
+                        <Button
+                          key={s}
+                          variant="light"
+                          size="xs"
+                          justify="flex-start"
+                          onClick={() => void send(s)}
+                        >
+                          {s}
+                        </Button>
+                      ))}
+                    </Stack>
+                  </Stack>
+                )}
+
+                {messages.map((m, i) => (
+                  <Group
+                    key={i}
+                    justify={m.role === 'user' ? 'flex-end' : 'flex-start'}
+                    align="flex-start"
+                    wrap="nowrap"
+                  >
+                    {m.role === 'assistant' && (
+                      <ThemeIcon size="sm" radius="xl" variant="light" mt={4}>
+                        <IconRobot size={14} />
+                      </ThemeIcon>
+                    )}
+                    <Paper
+                      withBorder
+                      radius="md"
+                      px="sm"
+                      py={6}
+                      bg={m.role === 'user' ? 'var(--mantine-primary-color-light)' : undefined}
+                      maw="85%"
+                    >
+                      {m.role === 'assistant' ? (
+                        <Markdown>{m.content}</Markdown>
+                      ) : (
+                        <Text size="sm" style={{ whiteSpace: 'pre-wrap' }}>
+                          {m.content}
+                        </Text>
+                      )}
+                    </Paper>
+                  </Group>
+                ))}
+
+                {busy && (
+                  <Text size="xs" c="dimmed">
+                    Looking up catalog &amp; drafting proposals…
+                  </Text>
+                )}
+              </Stack>
+            </ScrollArea>
+
+            <Group gap="xs" align="flex-end" pt="xs">
+              <Textarea
+                style={{ flex: 1 }}
+                placeholder="Ask the assistant to inspect or draft catalog corrections…"
+                autosize
+                minRows={1}
+                maxRows={4}
+                value={input}
+                onChange={(e) => setInput(e.currentTarget.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    void send(input);
+                  }
+                }}
+              />
+              <ActionIcon
+                size={36}
+                variant="filled"
+                aria-label="Send"
+                loading={busy}
+                disabled={!input.trim()}
+                onClick={() => void send(input)}
+              >
+                <IconSend size={18} />
+              </ActionIcon>
+            </Group>
+        </Card>
+
+        <Card withBorder h={560} style={{ display: 'flex', flexDirection: 'column' }}>
+            <Group gap="xs" mb="sm">
+              <Title order={5}>Draft Proposals</Title>
+              {pending > 0 && (
+                <Badge size="sm" variant="filled">
+                  {pending} pending
+                </Badge>
+              )}
+            </Group>
+            <ScrollArea style={{ flex: 1 }}>
+              <Stack gap="sm" pr="xs">
+                {proposals.length === 0 ? (
+                  <Text size="sm" c="dimmed">
+                    Proposals from the assistant appear here. Review the before → after diff, then click Approve to
+                    apply.
+                  </Text>
+                ) : (
+                  proposals
+                    .slice()
+                    .reverse()
+                    .map((p) => (
+                      <ProposalCard
+                        key={p.id}
+                        p={p}
+                        applying={applyingId === p.id}
+                        onApprove={() => void approve(p)}
+                        onReject={() => reject(p)}
+                      />
+                    ))
+                )}
+              </Stack>
+            </ScrollArea>
+        </Card>
+      </SimpleGrid>
+    </Stack>
   );
 }

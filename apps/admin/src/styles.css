@@ -2,8 +2,7 @@
   color-scheme: light dark;
 }
 
-/* Assistant chat: tighten TypographyStylesProvider so markdown reads like a
-   chat bubble (no big block margins), and keep long content from overflowing. */
+/* Assistant chat markdown */
 .wemo-md > :first-child {
   margin-top: 0;
 }
@@ -35,7 +34,17 @@
   overflow-wrap: anywhere;
 }
 
-/* Diagram dot-mapping canvas + balloon markers (custom; not covered by Mantine). */
+/* Diagram canvas + interactive balloon markers */
+.canvas-frame {
+  background: #ffffff;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+  padding: 8px;
+  display: flex;
+  justify-content: center;
+  overflow: auto;
+}
+
 .canvas {
   position: relative;
   display: inline-block;
@@ -43,22 +52,54 @@
   cursor: crosshair;
   user-select: none;
 }
+
+.canvas.canvas-readonly {
+  cursor: default;
+}
+
 .canvas img {
   max-width: 100%;
   display: block;
 }
+
 .marker {
   position: absolute;
   transform: translate(-50%, -50%);
   background: var(--mantine-primary-color-filled);
   color: var(--mantine-color-white);
-  font-size: 0.7rem;
-  min-width: 1.15rem;
-  height: 1.15rem;
-  line-height: 1.15rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  min-width: 1.35rem;
+  height: 1.35rem;
+  line-height: 1.35rem;
   text-align: center;
-  border-radius: 50%;
-  padding: 0 0.15rem;
+  border-radius: 999px;
+  padding: 0 0.22rem;
   cursor: pointer;
-  box-shadow: 0 0 0 2px var(--mantine-color-body);
+  box-shadow: 0 0 0 2px #ffffff, 0 2px 6px rgba(0, 0, 0, 0.35);
+  transition: transform 120ms ease, background-color 120ms ease, opacity 120ms ease;
+  z-index: 2;
+}
+
+.marker:hover {
+  transform: translate(-50%, -50%) scale(1.18);
+  z-index: 5;
+}
+
+.marker.marker-active {
+  background: var(--mantine-color-red-6);
+  transform: translate(-50%, -50%) scale(1.25);
+  box-shadow: 0 0 0 3px #ffffff, 0 0 0 6px rgba(250, 82, 82, 0.35);
+  z-index: 10;
+}
+
+.marker.marker-dimmed {
+  background: var(--mantine-color-gray-6);
+  opacity: 0.45;
+  z-index: 1;
+}
+
+/* Clickable table rows */
+.row-selected {
+  background: var(--mantine-primary-color-light) !important;
 }

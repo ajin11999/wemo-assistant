@@ -2,7 +2,7 @@ import { Hono } from 'hono';
 import { and, asc, eq, isNull } from 'drizzle-orm';
 import type { Bindings } from '../bindings';
 import { getDb } from '../db/client';
-import { machines, machineVariants } from '../db/schema';
+import { colors, machines, machineVariants } from '../db/schema';
 import { requireAdmin } from '../middleware/auth';
 import { softDeleteMachine } from '../services/machine-delete';
 
@@ -25,6 +25,17 @@ machinesRoute.get('/:id/variants', async (c) => {
     .from(machineVariants)
     .where(and(eq(machineVariants.machineId, c.req.param('id')), isNull(machineVariants.deletedAt)))
     .orderBy(asc(machineVariants.name));
+  return c.json(rows);
+});
+
+// Colors for a machine (populated by color-index ingest), used by CRM vehicle color picker.
+machinesRoute.get('/:id/colors', async (c) => {
+  const db = getDb(c.env);
+  const rows = await db
+    .select()
+    .from(colors)
+    .where(and(eq(colors.machineId, c.req.param('id')), isNull(colors.deletedAt)))
+    .orderBy(asc(colors.code));
   return c.json(rows);
 });
 

@@ -1,24 +1,40 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  Alert,
   Badge,
   Button,
   Card,
   Group,
   PasswordInput,
   Select,
+  SimpleGrid,
   Stack,
   Text,
   TextInput,
+  ThemeIcon,
   Title,
 } from '@mantine/core';
-import { IconDeviceFloppy, IconPlugConnected, IconSparkles, IconDownload, IconUpload } from '@tabler/icons-react';
+import {
+  IconCheck,
+  IconDeviceFloppy,
+  IconDownload,
+  IconKey,
+  IconPlugConnected,
+  IconRefresh,
+  IconSparkles,
+  IconUpload,
+  IconX,
+} from '@tabler/icons-react';
 import { api, getToken, setToken } from './api';
+import { ConfirmModal, PageHeader } from './components/UiHelpers';
 import { notifyError, notifySuccess } from './notify';
 import type { AiSettings } from './types';
 
 function BackupRestoreCard() {
   const [restoring, setRestoring] = useState(false);
   const [downloading, setDownloading] = useState(false);
+  const [pendingFile, setPendingFile] = useState<File | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   async function handleDownload() {
     setDownloading(true);
@@ -34,7 +50,6 @@ function BackupRestoreCard() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      // Get filename from content-disposition if possible, otherwise generate one
       const cd = res.headers.get('Content-Disposition');
       let filename = `wemo-backup-${new Date().toISOString().slice(0, 10)}.json`;
       if (cd && cd.includes('filename=')) {
@@ -45,124 +60,142 @@ function BackupRestoreCard() {
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
-      notifySuccess('Backup downloaded');
+      notifySuccess('Backup downloaded', filename);
     } catch (e) {
-      notifyError('Backup failed', String(e));
+      notifyError('Backup failed', e instanceof Error ? e.message : String(e));
     } finally {
       setDownloading(false);
     }
   }
 
-  function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+  function onFilePicked(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
-    if (!file) return;
-    
-    // reset input so the same file can be selected again
     e.target.value = '';
+    if (!file) return;
+    setPendingFile(file);
+  }
 
-    if (!window.confirm(`Restore from ${file.name}? This will overwrite existing matching records.`)) {
-      return;
-    }
-
+  async function confirmRestore() {
+    if (!pendingFile) return;
     setRestoring(true);
-    const reader = new FileReader();
-    reader.onload = async (ev) => {
-      try {
-        const text = ev.target?.result as string;
-        const archive = JSON.parse(text);
-        
-        const res = await fetch('/api/admin/restore', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${getToken()}`,
-          },
-          body: JSON.stringify(archive),
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data?.error || res.statusText);
-        
-        notifySuccess('Restore complete', `Images: ${data.imageCount}`);
-      } catch (err) {
-        notifyError('Restore failed', String(err));
-      } finally {
-        setRestoring(false);
-      }
-    };
-    reader.onerror = () => {
-      notifyError('Restore failed', 'Could not read file');
+    try {
+      const text = await pendingFile.text();
+      const archive = JSON.parse(text);
+      const res = await fetch('/api/admin/restore', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${getToken()}`,
+        },
+        body: JSON.stringify(archive),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.error || res.statusText);
+      setPendingFile(null);
+      notifySuccess(
+        'Restore complete',
+        `${data.rowCount ?? ''} catalog rows · ${data.imageCount ?? 0} images restored.`,
+      );
+    } catch (err) {
+      notifyError('Restore failed', err instanceof Error ? err.message : String(err));
+    } finally {
       setRestoring(false);
-    };
-    reader.readAsText(file);
+    }
   }
 
   return (
-    <Card withBorder maw={560}>
-      <Stack>
-        <Group gap="xs">
-          <IconDeviceFloppy size={18} />
-          <Title order={5}>Backup / Restore</Title>
-        </Group>
-        <Text size="sm" c="dimmed">
-          Snapshot the whole catalog (data + images) and replay it here. 
-          Restore is idempotent: it safely upserts existing records.
-        </Text>
-        <Group>
-          <Button 
-            leftSection={<IconDownload size={16} />} 
-            onClick={handleDownload} 
-            loading={downloading}
-          >
-            Download backup
-          </Button>
-          <Button
-            variant="default"
-            leftSection={<IconUpload size={16} />}
-            loading={restoring}
-            onClick={() => document.getElementById('restore-upload')?.click()}
-          >
-            Restore backup
-          </Button>
-          <input 
-            type="file" 
-            id="restore-upload" 
-            accept=".json,application/json" 
-            style={{ display: 'none' }}
-            onChange={handleFileChange} 
-          />
-        </Group>
-      </Stack>
-    </Card>
+    <>
+      <Card withBorder>
+        <Stack gap="sm">
+          <Group gap="xs">
+            <ThemeIcon variant="light" size="sm">
+              <IconDeviceFloppy size={14} />
+            </ThemeIcon>
+            <Title order={5}>Catalog Backup &amp; Restore</Title>
+          </Group>
+          <Text size="sm" c="dimmed">
+            Download a complete snapshot of all catalog tables and diagram images as one JSON file. Restoring safely
+            merges/upserts records by ID and never overwrites your AI keys.
+          </Text>
+          <Group>
+            <Button leftSection={<IconDownload size={16} />} onClick={handleDownload} loading={downloading}>
+              Download backup
+            </Button>
+            <Button
+              variant="default"
+              leftSection={<IconUpload size={16} />}
+              loading={restoring}
+              onClick={() => fileInputRef.current?.click()}
+            >
+              Restore from file…
+            </Button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".json,application/json"
+              style={{ display: 'none' }}
+              onChange={onFilePicked}
+            />
+          </Group>
+        </Stack>
+      </Card>
+
+      <ConfirmModal
+        opened={!!pendingFile}
+        onClose={() => !restoring && setPendingFile(null)}
+        title="Restore catalog backup?"
+        confirmLabel="Restore backup"
+        confirmColor="wemo"
+        loading={restoring}
+        onConfirm={() => void confirmRestore()}
+        message={
+          pendingFile ? (
+            <>
+              Restore from <strong>{pendingFile.name}</strong> ({(pendingFile.size / 1024 / 1024).toFixed(2)} MB)?
+              Matching catalog rows and diagram images will be updated. Your AI keys and auth tokens are kept untouched.
+            </>
+          ) : null
+        }
+      />
+    </>
   );
 }
 
 const PROVIDER_LABELS: Record<string, string> = {
-  auto: 'Auto (by available key)',
+  auto: 'Auto (use whichever key is configured)',
   anthropic: 'Anthropic (Claude)',
   deepseek: 'DeepSeek',
-  stub: 'Stub (no key, canned answers)',
+  stub: 'Stub (no key — test mode)',
 };
 
-function AiProviderCard() {
+function AiProviderCard({ authVersion }: { authVersion: number }) {
   const [ai, setAi] = useState<AiSettings | null>(null);
   const [loadErr, setLoadErr] = useState('');
+  const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  async function load() {
+  const load = useCallback(async () => {
     setLoadErr('');
+    setLoading(true);
     try {
       setAi(await api.getAiSettings());
     } catch (e) {
-      setLoadErr(String(e));
+      setAi(null);
+      setLoadErr(e instanceof Error ? e.message : String(e));
+    } finally {
+      setLoading(false);
     }
-  }
+  }, []);
 
   useEffect(() => {
     void load();
-  }, []);
+  }, [load, authVersion]);
+
+  const visionModelInvalid =
+    !!ai?.visionModel && !ai.visionModel.trim().toLowerCase().startsWith('claude');
 
   async function save() {
-    if (!ai) return;
+    if (!ai || visionModelInvalid) return;
     setSaving(true);
     try {
       const next = await api.saveAiSettings({
@@ -173,42 +206,57 @@ function AiProviderCard() {
         deepseekKey: ai.deepseekKey,
       });
       setAi(next);
-      notifySuccess('AI settings saved', 'Takes effect immediately — no deploy needed.');
+      notifySuccess('AI settings saved', 'Active immediately — no redeploy needed.');
     } catch (e) {
-      notifyError('Could not save AI settings', String(e));
+      notifyError('Could not save AI settings', e instanceof Error ? e.message : String(e));
     } finally {
       setSaving(false);
     }
   }
 
   return (
-    <Card withBorder maw={560}>
-      <Stack>
-        <Group gap="xs">
-          <IconSparkles size={18} />
-          <Title order={5}>AI provider</Title>
+    <Card withBorder>
+      <Stack gap="sm">
+        <Group justify="space-between" align="center">
+          <Group gap="xs">
+            <ThemeIcon variant="light" size="sm">
+              <IconSparkles size={14} />
+            </ThemeIcon>
+            <Title order={5}>AI Provider</Title>
+          </Group>
+          {ai && (
+            <Group gap={6}>
+              <Badge variant="light" color={ai.activeChatProvider ? 'green' : 'red'}>
+                Chat: {ai.activeChatProvider ?? 'not configured'}
+              </Badge>
+              <Badge variant="light" color={ai.visionConfigured ? 'green' : 'red'}>
+                Extraction: {ai.visionConfigured ? ai.visionModelEffective : 'needs Anthropic key'}
+              </Badge>
+            </Group>
+          )}
         </Group>
 
         {loadErr ? (
-          <Text size="sm" c="dimmed">
-            Could not load AI settings — save a valid admin token above first. ({loadErr})
-          </Text>
+          <Alert color="orange" variant="light" title="Connect admin token first">
+            <Stack gap="xs">
+              <Text size="sm">
+                Save and verify your Admin Token to view or update AI provider settings. ({loadErr})
+              </Text>
+              <div>
+                <Button size="xs" variant="light" leftSection={<IconRefresh size={14} />} onClick={load} loading={loading}>
+                  Retry
+                </Button>
+              </div>
+            </Stack>
+          </Alert>
         ) : !ai ? (
           <Text size="sm" c="dimmed">
-            Loading…
+            Loading AI settings…
           </Text>
         ) : (
           <>
-            <Group gap="xs">
-              <Badge variant="light" color={ai.activeChatProvider ? 'green' : 'red'}>
-                chat: {ai.activeChatProvider ?? 'not configured'}
-              </Badge>
-              <Badge variant="light" color={ai.visionConfigured ? 'green' : 'red'}>
-                extraction: {ai.visionConfigured ? ai.visionModelEffective : 'needs Anthropic key'}
-              </Badge>
-            </Group>
             <Select
-              label="Chat provider (clerk assistant)"
+              label="Chat provider (clerk &amp; admin assistant)"
               data={Object.entries(PROVIDER_LABELS).map(([value, label]) => ({ value, label }))}
               value={ai.chatProvider in PROVIDER_LABELS ? ai.chatProvider : 'auto'}
               onChange={(v) => setAi({ ...ai, chatProvider: v ?? 'auto' })}
@@ -216,37 +264,40 @@ function AiProviderCard() {
             />
             <PasswordInput
               label="Anthropic API key"
-              description="Used for catalog extraction, and for chat when provider is Anthropic/auto. Empty = fall back to the server secret."
+              description="Used for PDF/image catalog extraction, and for chat when provider is Anthropic or Auto. Leave empty to fall back to the server secret."
               value={ai.anthropicKey}
               onChange={(e) => setAi({ ...ai, anthropicKey: e.currentTarget.value })}
             />
             <PasswordInput
               label="DeepSeek API key"
-              description="Used for chat when provider is DeepSeek/auto."
+              description="Optional — used for chat when provider is DeepSeek or Auto."
               value={ai.deepseekKey}
               onChange={(e) => setAi({ ...ai, deepseekKey: e.currentTarget.value })}
             />
-            <TextInput
-              label="Chat model override"
-              description="Optional — leave empty for the provider default."
-              placeholder="e.g. deepseek-chat"
-              value={ai.chatModel}
-              onChange={(e) => setAi({ ...ai, chatModel: e.currentTarget.value })}
-            />
-            <TextInput
-              label="Extraction model (Anthropic only)"
-              description="Catalog-page extraction always runs on Anthropic — DeepSeek's API cannot read images. Must be a claude-* model; empty = default."
-              placeholder="default: claude-opus-4-8"
-              value={ai.visionModel}
-              onChange={(e) => setAi({ ...ai, visionModel: e.currentTarget.value })}
-              error={
-                ai.visionModel && !ai.visionModel.toLowerCase().startsWith('claude')
-                  ? 'Not an Anthropic model — extraction would fail'
-                  : undefined
-              }
-            />
-            <Group>
-              <Button leftSection={<IconDeviceFloppy size={16} />} onClick={save} loading={saving}>
+            <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm">
+              <TextInput
+                label="Chat model override"
+                description="Optional — leave blank for default."
+                placeholder="e.g. deepseek-chat"
+                value={ai.chatModel}
+                onChange={(e) => setAi({ ...ai, chatModel: e.currentTarget.value })}
+              />
+              <TextInput
+                label="Extraction model (Anthropic)"
+                description="Must be a claude-* model; blank = default."
+                placeholder="default: claude-opus-4-8"
+                value={ai.visionModel}
+                onChange={(e) => setAi({ ...ai, visionModel: e.currentTarget.value })}
+                error={visionModelInvalid ? 'Must start with "claude" — extraction only runs on Anthropic' : undefined}
+              />
+            </SimpleGrid>
+            <Group justify="flex-end">
+              <Button
+                leftSection={<IconDeviceFloppy size={16} />}
+                onClick={save}
+                loading={saving}
+                disabled={visionModelInvalid}
+              >
                 Save AI settings
               </Button>
             </Group>
@@ -257,59 +308,98 @@ function AiProviderCard() {
   );
 }
 
-export function SettingsView() {
+export function SettingsView({
+  authStatus,
+  authVersion,
+  onAuthChecked,
+}: {
+  authStatus: 'checking' | 'ok' | 'unauthenticated';
+  authVersion: number;
+  onAuthChecked: (ok: boolean) => void;
+}) {
   const [token, setTok] = useState(getToken());
   const [testing, setTesting] = useState(false);
 
-  async function testConnection() {
+  async function saveAndVerify() {
+    setToken(token.trim());
+    setTok(token.trim());
     setTesting(true);
     try {
       await api.checkAuth();
-      notifySuccess('Connection OK', 'The admin token is valid.');
+      onAuthChecked(true);
+      notifySuccess('Connected', 'Admin token saved and verified.');
     } catch (e) {
-      notifyError('Connection failed', String(e));
+      onAuthChecked(false);
+      notifyError('Connection failed', e instanceof Error ? e.message : String(e));
     } finally {
       setTesting(false);
     }
   }
 
+  function clearToken() {
+    setToken('');
+    setTok('');
+    onAuthChecked(false);
+    notifySuccess('Token cleared', 'Browser signed out of write access.');
+  }
+
   return (
-    <Stack>
-      <Card withBorder maw={560}>
-        <Stack>
-          <Title order={5}>Admin token</Title>
+    <Stack gap="md" maw={820}>
+      <PageHeader
+        title="Settings"
+        description="Connect your admin token for write access, configure AI providers, and back up or restore the catalog."
+      />
+
+      <Card withBorder>
+        <Stack gap="sm">
+          <Group justify="space-between" align="center">
+            <Group gap="xs">
+              <ThemeIcon variant="light" size="sm">
+                <IconKey size={14} />
+              </ThemeIcon>
+              <Title order={5}>Admin Connection</Title>
+            </Group>
+            {authStatus === 'ok' && (
+              <Badge color="green" variant="light" leftSection={<IconCheck size={12} />}>
+                Connected
+              </Badge>
+            )}
+            {authStatus === 'unauthenticated' && (
+              <Badge color="orange" variant="light" leftSection={<IconX size={12} />}>
+                Not verified
+              </Badge>
+            )}
+          </Group>
+
           <PasswordInput
-            label="Bearer token for write operations"
-            description="Dev default: dev-admin-token"
+            label="Admin bearer token"
+            description="Stored only in this browser. Local dev default: dev-admin-key"
+            placeholder="Paste your ADMIN_TOKEN"
             value={token}
             onChange={(e) => setTok(e.currentTarget.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') void saveAndVerify();
+            }}
           />
+
           <Group>
             <Button
-              leftSection={<IconDeviceFloppy size={16} />}
-              onClick={() => {
-                setToken(token);
-                notifySuccess('Token saved');
-              }}
-            >
-              Save token
-            </Button>
-            <Button
-              variant="default"
               leftSection={<IconPlugConnected size={16} />}
               loading={testing}
-              onClick={() => {
-                setToken(token); // test what's in the field, not the stale stored value
-                void testConnection();
-              }}
+              onClick={() => void saveAndVerify()}
             >
-              Test connection
+              Save &amp; Verify Connection
             </Button>
+            {token && (
+              <Button variant="subtle" color="gray" onClick={clearToken} disabled={testing}>
+                Clear token
+              </Button>
+            )}
           </Group>
         </Stack>
       </Card>
 
-      <AiProviderCard />
+      <AiProviderCard authVersion={authVersion} />
       <BackupRestoreCard />
     </Stack>
   );

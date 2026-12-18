@@ -4,12 +4,6 @@ import 'dart:typed_data';
 import 'package:http/http.dart' as http;
 
 /// One page of the delta-sync response from `GET /sync`.
-///
-/// Contract (apps/backend/src/routes/sync.ts): the client loops while
-/// [hasMore], passing [cursor] back verbatim each time. Mid-session [cursor] is
-/// an opaque token; on the terminal page it is a bare ms number = the next
-/// session's low watermark. Rows carry `updatedAt` (ISO) and `deletedAt`
-/// (ISO|null); a non-null `deletedAt` means the row was soft-deleted.
 class SyncPage {
   SyncPage({required this.cursor, required this.hasMore, required this.tables});
 
@@ -27,8 +21,7 @@ class SyncApiException implements Exception {
   String toString() => 'SyncApiException: $message';
 }
 
-/// Thin HTTP client for sync endpoints. Reads are guarded by the clerk API key
-/// (sent as a Bearer header). CRM tables can be written back via POST /sync/push.
+/// Thin HTTP client for sync & auth-check endpoints.
 class SyncApi {
   SyncApi({
     required this.baseUrl,
@@ -47,9 +40,27 @@ class SyncApi {
   Map<String, String> get _headers =>
       apiKey.isEmpty ? const {} : {'Authorization': 'Bearer $apiKey'};
 
+  String get _cleanBase => baseUrl.endsWith('/') ? baseUrl.substring(0, baseUrl.length - 1) : baseUrl;
+
+  /// Verifies the backend URL and API key via `GET /auth/clerk-check`.
+  Future<void> checkAuth() async {
+    final uri = Uri.parse('$_cleanBase/auth/clerk-check');
+    final http.Response res;
+    try {
+      res = await _client.get(uri, headers: _headers).timeout(const Duration(seconds: 10));
+    } catch (e) {
+      throw SyncApiException('Cannot reach $_cleanBase ($e)');
+    }
+    if (res.statusCode == 401) {
+      throw SyncApiException('Not authorized — check your API key.');
+    }
+    if (res.statusCode != 200) {
+      throw SyncApiException('Server returned HTTP ${res.statusCode}');
+    }
+  }
+
   Future<SyncPage> fetch({required String cursor, int? limit}) async {
-    final base = baseUrl.endsWith('/') ? baseUrl.substring(0, baseUrl.length - 1) : baseUrl;
-    final uri = Uri.parse('$base/sync').replace(
+    final uri = Uri.parse('$_cleanBase/sync').replace(
       queryParameters: {
         'cursor': cursor.isEmpty ? '0' : cursor,
         if (limit != null) 'limit': '$limit',
@@ -60,7 +71,7 @@ class SyncApi {
     try {
       res = await _client.get(uri, headers: _headers).timeout(timeout);
     } catch (e) {
-      throw SyncApiException('cannot reach $base ($e)');
+      throw SyncApiException('cannot reach $_cleanBase ($e)');
     }
     if (res.statusCode == 401) {
       throw SyncApiException('Not authorized — check the API key on the Sync screen.');
@@ -90,7 +101,6 @@ class SyncApi {
     };
 
     return SyncPage(
-      // cursor is a bare number on the terminal page, an opaque string mid-session.
       cursor: '$nextCursor',
       hasMore: hasMore,
       tables: tables,
@@ -99,14 +109,13 @@ class SyncApi {
 
   /// Fetch an assembly's diagram image bytes. Returns null on 404 (no image).
   Future<Uint8List?> fetchImage(String assemblyId) async {
-    final base = baseUrl.endsWith('/') ? baseUrl.substring(0, baseUrl.length - 1) : baseUrl;
-    final uri = Uri.parse('$base/assemblies/$assemblyId/image');
+    final uri = Uri.parse('$_cleanBase/assemblies/$assemblyId/image');
 
     final http.Response res;
     try {
       res = await _client.get(uri, headers: _headers).timeout(timeout);
     } catch (e) {
-      throw SyncApiException('cannot reach $base ($e)');
+      throw SyncApiException('cannot reach $_cleanBase ($e)');
     }
     if (res.statusCode == 404) return null;
     if (res.statusCode != 200) throw SyncApiException('HTTP ${res.statusCode} from $uri');
@@ -117,11 +126,9 @@ class SyncApi {
     if (_ownsClient) _client.close();
   }
 
-  /// Push local CRM changes back to the server (POST /sync/push).
-  /// Used for bidirectional sync of CRM tables that clerk can write to.
+  /// Push local CRM changes back to the server (`POST /sync/push`).
   Future<Map<String, dynamic>> push(Map<String, List<Map<String, dynamic>>> tables) async {
-    final base = baseUrl.endsWith('/') ? baseUrl.substring(0, baseUrl.length - 1) : baseUrl;
-    final uri = Uri.parse('$base/sync/push');
+    final uri = Uri.parse('$_cleanBase/sync/push');
 
     final http.Response res;
     try {
@@ -131,7 +138,7 @@ class SyncApi {
         body: jsonEncode({'tables': tables}),
       ).timeout(timeout);
     } catch (e) {
-      throw SyncApiException('cannot reach $base ($e)');
+      throw SyncApiException('cannot reach $_cleanBase ($e)');
     }
     if (res.statusCode == 401) {
       throw SyncApiException('Not authorized — check the API key on the Sync screen.');

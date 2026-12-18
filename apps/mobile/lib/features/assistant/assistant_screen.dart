@@ -9,8 +9,7 @@ import 'assistant_controller.dart';
 import 'models.dart';
 
 /// Read-only, online-only AI assistant: the clerk describes a vague/broken part
-/// and gets an answer grounded in the catalog. Offline, it points back to
-/// Search/Browse. It can never modify data.
+/// and gets an answer grounded in the catalog. It can never modify catalog data.
 class AssistantScreen extends StatefulWidget {
   const AssistantScreen({super.key});
 
@@ -21,6 +20,8 @@ class AssistantScreen extends StatefulWidget {
 class _AssistantScreenState extends State<AssistantScreen> {
   final _input = TextEditingController();
   final _scroll = ScrollController();
+  int _lastMessageCount = 0;
+  bool _lastSending = false;
 
   @override
   void dispose() {
@@ -34,7 +35,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
       if (_scroll.hasClients) {
         _scroll.animateTo(
           _scroll.position.maxScrollExtent,
-          duration: const Duration(milliseconds: 200),
+          duration: const Duration(milliseconds: 220),
           curve: Curves.easeOut,
         );
       }
@@ -52,11 +53,17 @@ class _AssistantScreenState extends State<AssistantScreen> {
   Widget build(BuildContext context) {
     final c = context.watch<AssistantController>();
     final online = context.watch<ConnectivityController>().online;
-    _scrollToBottom();
+
+    // Only auto-scroll when chat content actually changes (not on connectivity probes).
+    if (c.messages.length != _lastMessageCount || c.sending != _lastSending) {
+      _lastMessageCount = c.messages.length;
+      _lastSending = c.sending;
+      if (c.messages.isNotEmpty) _scrollToBottom();
+    }
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Assistant'),
+        title: const Text('AI Assistant'),
         actions: [
           if (c.messages.isNotEmpty)
             IconButton(
@@ -72,10 +79,10 @@ class _AssistantScreenState extends State<AssistantScreen> {
             _OfflineBanner(onRetry: () => context.read<ConnectivityController>().probe()),
           Expanded(
             child: c.messages.isEmpty
-                ? _EmptyState(onPrompt: _send)
+                ? _EmptyState(onPrompt: _send, enabled: online != false)
                 : ListView.builder(
                     controller: _scroll,
-                    padding: const EdgeInsets.all(12),
+                    padding: const EdgeInsets.all(14),
                     itemCount: c.messages.length + (c.sending ? 1 : 0),
                     itemBuilder: (context, i) {
                       if (i >= c.messages.length) return const _ThinkingBubble();
@@ -103,8 +110,6 @@ class _AssistantScreenState extends State<AssistantScreen> {
 class _MessageBubble extends StatelessWidget {
   const _MessageBubble({required this.message, this.onRetry});
   final ChatMessage message;
-
-  /// Set on the trailing error bubble: re-sends the failed request.
   final VoidCallback? onRetry;
 
   @override
@@ -125,16 +130,13 @@ class _MessageBubble extends StatelessWidget {
     return Align(
       alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
       child: Container(
-        margin: const EdgeInsets.symmetric(vertical: 4),
+        margin: const EdgeInsets.symmetric(vertical: 5),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.82),
+        constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.84),
         decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(14)),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // The model replies in markdown; render it so **bold**, lists and
-            // `code` don't show as literal characters. User-typed and error
-            // text stay plain (a pasted part number shouldn't be parsed).
             if (message.role == ChatRole.assistant && !message.isError)
               _AssistantMarkdown(text: message.text, color: fg)
             else
@@ -165,7 +167,6 @@ class _MessageBubble extends StatelessWidget {
   }
 }
 
-/// A citation chip: a part opens its detail, an assembly opens its diagram.
 class _CitationChip extends StatelessWidget {
   const _CitationChip({required this.citation});
 
@@ -196,8 +197,6 @@ class _CitationChip extends StatelessWidget {
   }
 }
 
-/// Renders an assistant reply as markdown, tinted to the bubble's foreground
-/// colour and with tight in-bubble spacing. Selectable, like the old plain text.
 class _AssistantMarkdown extends StatelessWidget {
   const _AssistantMarkdown({required this.text, required this.color});
   final String text;
@@ -223,7 +222,6 @@ class _AssistantMarkdown extends StatelessWidget {
       blockquoteDecoration: BoxDecoration(
         border: Border(left: BorderSide(color: color.withValues(alpha: 0.35), width: 3)),
       ),
-      // Chat bubbles are tight: no leading/trailing block padding, snug lists.
       blockSpacing: 6,
       listIndent: 20,
     );
@@ -262,8 +260,7 @@ class _ThinkingBubble extends StatelessWidget {
             const SizedBox(width: 10),
             Text(
               'Looking up the catalog…',
-              style: theme.textTheme.bodySmall
-                  ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+              style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
             ),
           ],
         ),
@@ -280,7 +277,7 @@ class _InputBar extends StatelessWidget {
     required this.onSend,
   });
   final TextEditingController controller;
-  final bool enabled; // false while the backend is unreachable
+  final bool enabled;
   final bool sending;
   final VoidCallback onSend;
 
@@ -305,7 +302,7 @@ class _InputBar extends StatelessWidget {
                 decoration: InputDecoration(
                   hintText: enabled
                       ? 'Describe the part, or paste a number…'
-                      : 'Offline — assistant unavailable',
+                      : 'Offline — use Search or Browse instead',
                 ),
               ),
             ),
@@ -338,7 +335,7 @@ class _OfflineBanner extends StatelessWidget {
             const SizedBox(width: 8),
             Expanded(
               child: Text(
-                'Offline — the assistant needs a connection. Use Search / Browse meanwhile.',
+                'Offline — the assistant needs internet. Search & Browse still work offline.',
                 style: TextStyle(color: scheme.onErrorContainer),
               ),
             ),
@@ -350,12 +347,11 @@ class _OfflineBanner extends StatelessWidget {
   }
 }
 
-/// First-open state: what the assistant is for, plus tappable example asks so
-/// the clerk doesn't face a blank box.
 class _EmptyState extends StatelessWidget {
-  const _EmptyState({required this.onPrompt});
+  const _EmptyState({required this.onPrompt, required this.enabled});
 
   final void Function(String) onPrompt;
+  final bool enabled;
 
   static const _suggestions = [
     'paking kepala silinder BeAT',
@@ -369,17 +365,23 @@ class _EmptyState extends StatelessWidget {
     final theme = Theme.of(context);
     return Center(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.all(32),
+        padding: const EdgeInsets.all(24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.smart_toy_outlined, size: 56, color: theme.colorScheme.primary),
-            const SizedBox(height: 16),
-            Text('Ask about a part', style: theme.textTheme.titleLarge),
-            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.primaryContainer.withValues(alpha: 0.45),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(Icons.smart_toy_outlined, size: 40, color: theme.colorScheme.primary),
+            ),
+            const SizedBox(height: 14),
+            Text('Ask about a part', style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600)),
+            const SizedBox(height: 6),
             Text(
-              'Describe a broken or vague part, or paste any number. '
-              'The assistant looks it up in the catalog — it never changes anything.',
+              'Describe a broken or unclear part, or paste a part number. Read-only lookup — never edits catalog data.',
               textAlign: TextAlign.center,
               style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
             ),
@@ -393,7 +395,7 @@ class _EmptyState extends StatelessWidget {
                   ActionChip(
                     avatar: const Icon(Icons.chat_bubble_outline, size: 16),
                     label: Text(s),
-                    onPressed: () => onPrompt(s),
+                    onPressed: enabled ? () => onPrompt(s) : null,
                   ),
               ],
             ),

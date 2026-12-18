@@ -9,35 +9,60 @@ class VehicleRepository {
 
   final AppDatabase db;
 
-  // Get all vehicles for a customer
   Future<List<CustomerVehicle>> getVehiclesForCustomer(String customerId) async {
-    return await (db.select(db.customerVehicles)
-      ..where((t) => t.customerId.equals(customerId))).get();
+    return (db.select(db.customerVehicles)
+          ..where((t) => t.customerId.equals(customerId) & t.deletedAt.isNull()))
+        .get();
   }
 
-  // Get vehicle by ID
   Future<CustomerVehicle?> getVehicle(String id) async {
-    final query = db.select(db.customerVehicles)..where((t) => t.id.equals(id));
-    return await query.getSingleOrNull();
+    return (db.select(db.customerVehicles)
+          ..where((t) => t.id.equals(id) & t.deletedAt.isNull()))
+        .getSingleOrNull();
   }
 
-  // Get vehicle with customer and machine info
-  Future<({CustomerVehicle vehicle, Customer? customer, Machine? machine})?> getVehicleWithDetails(String vehicleId) async {
+  /// Human-readable label for a vehicle (e.g. "Black PCX · Honda PCX 160 · B 1234 XYZ").
+  Future<String> vehicleLabel(CustomerVehicle v) async {
+    final machine = await (db.select(db.machines)..where((t) => t.id.equals(v.machineId)))
+        .getSingleOrNull();
+    final machineLabel = machine != null ? '${machine.brand} ${machine.model}' : null;
+    final parts = [
+      if (v.nickname != null && v.nickname!.trim().isNotEmpty) v.nickname!.trim(),
+      if (machineLabel != null) machineLabel,
+      if (v.licensePlate != null && v.licensePlate!.trim().isNotEmpty) v.licensePlate!.trim(),
+    ];
+    return parts.isEmpty ? 'Vehicle' : parts.join(' · ');
+  }
+
+  /// Available catalog colors for a machine (for vehicle color picker).
+  Future<List<({String id, String code, String name})>> getColorsForMachine(String machineId) async {
+    final rows = await (db.select(db.colors)
+          ..where((t) => t.machineId.equals(machineId) & t.deletedAt.isNull())
+          ..orderBy([(t) => OrderingTerm(expression: t.code)]))
+        .get();
+    return rows.map((c) => (id: c.id, code: c.code, name: c.name)).toList();
+  }
+
+  Future<({CustomerVehicle vehicle, Customer? customer, Machine? machine, String? colorLabel})?>
+      getVehicleWithDetails(String vehicleId) async {
     final vehicle = await getVehicle(vehicleId);
     if (vehicle == null) return null;
-    
-    final customerQuery = db.select(db.customers)..where((t) => t.id.equals(vehicle.customerId));
-    final machineQuery = db.select(db.machines)..where((t) => t.id.equals(vehicle.machineId));
-    
-    final [customer, machine] = await Future.wait([
-      customerQuery.getSingleOrNull(),
-      machineQuery.getSingleOrNull(),
-    ]);
-    
-    return (vehicle: vehicle, customer: customer as Customer?, machine: machine as Machine?);
+
+    final customer = await (db.select(db.customers)
+          ..where((t) => t.id.equals(vehicle.customerId) & t.deletedAt.isNull()))
+        .getSingleOrNull();
+    final machine = await (db.select(db.machines)..where((t) => t.id.equals(vehicle.machineId)))
+        .getSingleOrNull();
+    String? colorLabel;
+    if (vehicle.colorId != null) {
+      final col = await (db.select(db.colors)..where((t) => t.id.equals(vehicle.colorId!)))
+          .getSingleOrNull();
+      if (col != null) colorLabel = '${col.code} · ${col.name}';
+    }
+
+    return (vehicle: vehicle, customer: customer, machine: machine, colorLabel: colorLabel);
   }
 
-  // Create vehicle
   Future<String> createVehicle({
     required String customerId,
     required String machineId,
@@ -49,28 +74,27 @@ class VehicleRepository {
     String? notes,
   }) async {
     final id = const Uuid().v4();
-    final companion = CustomerVehiclesCompanion.insert(
-      id: id,
-      customerId: customerId,
-      machineId: machineId,
-      licensePlate: Value(licensePlate),
-      frameNumber: Value(frameNumber),
-      colorId: Value(colorId),
-      year: Value(year),
-      nickname: Value(nickname),
-      notes: Value(notes),
-      updatedAt: DateTime.now(),
-    );
-    
-    await db.into(db.customerVehicles).insert(companion);
-    return id.toString();
+    await db.into(db.customerVehicles).insert(
+          CustomerVehiclesCompanion.insert(
+            id: id,
+            customerId: customerId,
+            machineId: machineId,
+            licensePlate: Value(licensePlate),
+            frameNumber: Value(frameNumber),
+            colorId: Value(colorId),
+            year: Value(year),
+            nickname: Value(nickname),
+            notes: Value(notes),
+            updatedAt: DateTime.now(),
+          ),
+        );
+    return id;
   }
 
-  // Update vehicle
   Future<bool> updateVehicle({
     required String id,
-    String? customerId,
-    String? machineId,
+    required String customerId,
+    required String machineId,
     String? licensePlate,
     String? frameNumber,
     String? colorId,
@@ -79,43 +103,41 @@ class VehicleRepository {
     String? notes,
   }) async {
     final query = db.update(db.customerVehicles)..where((t) => t.id.equals(id));
-    
     final updates = CustomerVehiclesCompanion(
-      customerId: customerId != null ? Value(customerId) : const Value.absent(),
-      machineId: machineId != null ? Value(machineId) : const Value.absent(),
-      licensePlate: licensePlate != null ? Value(licensePlate) : const Value.absent(),
-      frameNumber: frameNumber != null ? Value(frameNumber) : const Value.absent(),
-      colorId: colorId != null ? Value(colorId) : const Value.absent(),
-      year: year != null ? Value(year) : const Value.absent(),
-      nickname: nickname != null ? Value(nickname) : const Value.absent(),
-      notes: notes != null ? Value(notes) : const Value.absent(),
+      customerId: Value(customerId),
+      machineId: Value(machineId),
+      licensePlate: Value(licensePlate),
+      frameNumber: Value(frameNumber),
+      colorId: Value(colorId),
+      year: Value(year),
+      nickname: Value(nickname),
+      notes: Value(notes),
       updatedAt: Value(DateTime.now()),
     );
-    
     return await query.write(updates) > 0;
   }
 
-  // Delete vehicle (soft delete)
   Future<bool> deleteVehicle(String id) async {
+    final now = DateTime.now();
     final query = db.update(db.customerVehicles)..where((t) => t.id.equals(id));
     return await query.write(CustomerVehiclesCompanion(
-      deletedAt: Value(DateTime.now()),
-      updatedAt: Value(DateTime.now()),
-    )) > 0;
+          deletedAt: Value(now),
+          updatedAt: Value(now),
+        )) >
+        0;
   }
 
-  // Get vehicles with their maintenance records
-  Future<List<({CustomerVehicle vehicle, List<MaintenanceRecord> records})>> getVehiclesWithRecords(String customerId) async {
+  Future<List<({CustomerVehicle vehicle, List<MaintenanceRecord> records})>> getVehiclesWithRecords(
+    String customerId,
+  ) async {
     final vehicles = await getVehiclesForCustomer(customerId);
-    
     final results = <({CustomerVehicle vehicle, List<MaintenanceRecord> records})>[];
-    
     for (final vehicle in vehicles) {
       final records = await (db.select(db.maintenanceRecords)
-        ..where((t) => t.customerVehicleId.equals(vehicle.id))).get();
+            ..where((t) => t.customerVehicleId.equals(vehicle.id) & t.deletedAt.isNull()))
+          .get();
       results.add((vehicle: vehicle, records: records));
     }
-    
     return results;
   }
 }

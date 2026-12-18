@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/db/app_database.dart' hide Color, Colors;
+import '../../../core/util/format.dart';
+import '../../../core/widgets/ui_kit.dart';
 import '../data/record_repository.dart';
 import 'record_edit_screen.dart';
 import 'record_item_edit_screen.dart';
 
-/// Screen that shows maintenance record details and its items.
+/// Shows one maintenance/purchase record, its metadata, and its itemized parts & warranties.
 class RecordDetailScreen extends StatefulWidget {
   const RecordDetailScreen({super.key, required this.recordId});
 
@@ -17,37 +19,43 @@ class RecordDetailScreen extends StatefulWidget {
 }
 
 class _RecordDetailScreenState extends State<RecordDetailScreen> {
+  void _reload() {
+    if (mounted) setState(() {});
+  }
+
   @override
   Widget build(BuildContext context) {
-    final db = Provider.of<AppDatabase>(context);
+    final db = context.read<AppDatabase>();
     final recordRepo = RecordRepository(db);
+    final theme = Theme.of(context);
 
     return FutureBuilder<({
       MaintenanceRecord record,
       Customer? customer,
       CustomerVehicle? vehicle,
-      List<MaintenanceItem> items
+      String? vehicleLabel,
+      List<MaintenanceItem> items,
     })?>(
       future: recordRepo.getRecordFull(widget.recordId),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Scaffold(
-            body: Center(child: CircularProgressIndicator()),
-          );
+          return const Scaffold(body: Center(child: CircularProgressIndicator()));
         }
-
         if (snapshot.hasError) {
           return Scaffold(
-            appBar: AppBar(title: const Text('Error')),
+            appBar: AppBar(title: const Text('Record')),
             body: Center(child: Text('Error: ${snapshot.error}')),
           );
         }
-
         final data = snapshot.data;
         if (data == null) {
           return Scaffold(
-            appBar: AppBar(title: const Text('Not Found')),
-            body: const Center(child: Text('Record not found')),
+            appBar: AppBar(title: const Text('Record')),
+            body: const EmptyView(
+              icon: Icons.receipt_long_outlined,
+              title: 'Record not found',
+              subtitle: 'This record may have been deleted.',
+            ),
           );
         }
 
@@ -55,281 +63,265 @@ class _RecordDetailScreenState extends State<RecordDetailScreen> {
         final customer = data.customer;
         final vehicle = data.vehicle;
         final items = data.items;
+        final isService = record.type == 'service';
+        final typeColor = isService ? Colors.blue.shade700 : Colors.green.shade700;
 
         return Scaffold(
           appBar: AppBar(
             title: const Text('Record Details'),
             actions: [
-              if (customer != null)
-                IconButton(
-                  icon: const Icon(Icons.edit),
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => RecordEditScreen(
-                          recordId: widget.recordId,
-                          customerId: customer.id,
-                          vehicleId: vehicle?.id,
-                        ),
-                      ),
-                    ).then((value) {
-                      if (value == 'deleted') {
-                        Navigator.pop(context);
-                      } else {
-                        // Refresh the screen when returning
-                        setState(() {});
-                      }
-                    });
-                  },
-                )
-              else
-                IconButton(
-                  icon: const Icon(Icons.edit),
-                  onPressed: () {
+              IconButton(
+                tooltip: 'Edit record',
+                icon: const Icon(Icons.edit_outlined),
+                onPressed: () {
+                  if (customer == null) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Cannot edit record without customer info')),
+                      const SnackBar(content: Text('Cannot edit record: customer record is missing.')),
                     );
-                  },
-                ),
+                    return;
+                  }
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => RecordEditScreen(
+                        recordId: widget.recordId,
+                        customerId: customer.id,
+                        vehicleId: vehicle?.id,
+                      ),
+                    ),
+                  ).then((value) {
+                    if (!mounted) return;
+                    if (value == 'deleted') {
+                      Navigator.pop(context);
+                    } else {
+                      _reload();
+                    }
+                  });
+                },
+              ),
             ],
           ),
-          body: CustomScrollView(
-            slivers: [
-              SliverToBoxAdapter(
+          floatingActionButton: FloatingActionButton.extended(
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => RecordItemEditScreen(recordId: widget.recordId)),
+            ).then((_) => _reload()),
+            icon: const Icon(Icons.add),
+            label: const Text('Add Item'),
+          ),
+          body: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 92),
+            children: [
+              // Record summary card
+              Card(
                 child: Padding(
                   padding: const EdgeInsets.all(16),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // Record info card
-                      Card(
-                        child: Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              // Record type and date
-                              Row(
-                                children: [
-                                  Chip(
-                                    label: Text(record.type.capitalize()),
-                                    backgroundColor: record.type == 'service'
-                                        ? Colors.blue.withOpacity(0.2)
-                                        : Colors.green.withOpacity(0.2),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Text(
-                                    _formatDate(record.date),
-                                    style: Theme.of(context).textTheme.titleMedium,
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 8),
-                              
-                              // Description
-                              Text(
-                                record.description,
-                                style: Theme.of(context).textTheme.titleLarge,
-                              ),
-                              const SizedBox(height: 8),
-                              
-                              // Customer info
-                              if (customer != null) ...[
-                                Text('Customer: ${customer.name}'),
-                                if (customer.phone != null) Text('Phone: ${customer.phone}'),
-                                const SizedBox(height: 4),
-                              ],
-                              
-                              // Vehicle info
-                              if (vehicle != null) ...[
-                                Text('Vehicle: ${vehicle.nickname ?? vehicle.licensePlate ?? vehicle.id}'),
-                                const SizedBox(height: 4),
-                              ],
-                              
-                              // Invoice and amount
-                              if (record.invoiceNumber != null) Text('Invoice: ${record.invoiceNumber}'),
-                              if (record.totalAmount != null) Text('Total: IDR ${record.totalAmount}'),
-                              
-                              // Notes
-                              if (record.notes != null && record.notes!.isNotEmpty)
-                                Padding(
-                                  padding: const EdgeInsets.only(top: 8),
-                                  child: Text('Notes: ${record.notes}'),
-                                ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 24),
-                      
-                      // Items section
                       Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text('Items (${items.length})', style: Theme.of(context).textTheme.titleMedium),
-                          FilledButton.icon(
-                            icon: const Icon(Icons.add, size: 16),
-                            label: const Text('Add Item'),
-                            onPressed: () => Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) => RecordItemEditScreen(recordId: widget.recordId),
-                              ),
-                            ).then((_) {
-                              setState(() {});
-                            }),
+                          StatusPill(label: isService ? 'Service' : 'Purchase', color: typeColor),
+                          const SizedBox(width: 10),
+                          Text(
+                            formatDateShort(record.date),
+                            style: theme.textTheme.titleSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 10),
+                      Text(
+                        record.description,
+                        style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
+                      ),
+                      const SizedBox(height: 12),
+                      if (customer != null) _MetaRow(label: 'Customer', value: customer.name),
+                      if (customer?.phone != null && customer!.phone!.isNotEmpty)
+                        _MetaRow(label: 'Phone', value: customer.phone!),
+                      if (data.vehicleLabel != null) _MetaRow(label: 'Vehicle', value: data.vehicleLabel!),
+                      if (record.invoiceNumber != null && record.invoiceNumber!.isNotEmpty)
+                        _MetaRow(label: 'Invoice', value: record.invoiceNumber!),
+                      if (record.totalAmount != null)
+                        _MetaRow(label: 'Total', value: formatIdr(record.totalAmount), bold: true),
+                      if (record.notes != null && record.notes!.isNotEmpty) ...[
+                        const Divider(height: 20),
+                        Text(
+                          record.notes!,
+                          style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                        ),
+                      ],
                     ],
                   ),
                 ),
               ),
-              
-              // Items list
-              items.isEmpty
-                  ? const SliverToBoxAdapter(
-                      child: Padding(
-                        padding: EdgeInsets.all(16),
-                        child: Text('No items in this record.'),
-                      ),
-                    )
-                  : SliverList(
-                      delegate: SliverChildBuilderDelegate(
-                        (context, index) {
-                          final item = items[index];
-                          return _buildItemCard(context, item);
-                        },
-                        childCount: items.length,
-                      ),
+
+              SectionHeader(
+                title: 'Parts & Items',
+                count: items.length,
+                trailing: Text(
+                  'Tap item to edit',
+                  style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                ),
+              ),
+
+              if (items.isEmpty)
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(18),
+                    child: Text(
+                      'No parts logged yet. Tap “Add Item” below to record replaced/sold parts and warranties.',
+                      style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                     ),
-              
-              const SliverToBoxAdapter(child: SizedBox(height: 16)),
+                  ),
+                )
+              else
+                Column(
+                  children: [
+                    for (var i = 0; i < items.length; i++) ...[
+                      if (i > 0) const SizedBox(height: 8),
+                      _ItemCard(
+                        item: items[i],
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => RecordItemEditScreen(
+                              itemId: items[i].id,
+                              recordId: items[i].maintenanceRecordId,
+                            ),
+                          ),
+                        ).then((_) => _reload()),
+                      ),
+                    ],
+                  ],
+                ),
             ],
           ),
         );
       },
     );
   }
+}
 
-  Widget _buildItemCard(BuildContext context, MaintenanceItem item) {
-    return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      child: InkWell(
-        onTap: () => Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => RecordItemEditScreen(
-              itemId: item.id,
-              recordId: item.maintenanceRecordId,
+class _MetaRow extends StatelessWidget {
+  const _MetaRow({required this.label, required this.value, this.bold = false});
+  final String label;
+  final String value;
+  final bool bold;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 92,
+            child: Text(label, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+          ),
+          Expanded(
+            child: Text(
+              value,
+              style: theme.textTheme.bodyMedium?.copyWith(fontWeight: bold ? FontWeight.w700 : FontWeight.w400),
             ),
           ),
-        ).then((_) {
-          // Refresh after editing/deleting an item
-          // To access setState, we could pass it or rely on the parent FutureBuilder rebuilding,
-          // but _buildItemCard is a method of _RecordDetailScreenState so we can just call setState.
-          setState(() {});
-        }),
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: Text(
-                    item.brand != null ? '${item.category}: ${item.brand}' : item.category,
-                    style: Theme.of(context).textTheme.bodyLarge,
-                  ),
-                ),
-                if (item.hasWarranty == true && item.warrantyExpiryDate != null)
-                  _buildWarrantyBadge(context, item.warrantyExpiryDate!),
-              ],
-            ),
-            const SizedBox(height: 4),
-            
-            // Part number
-            if (item.partNumber != null) Text('Part: ${item.partNumber}', style: const TextStyle(fontSize: 12)),
-            
-            // Quantity and price
-            Row(
-              children: [
-                if (item.quantity > 1) Text('Qty: ${item.quantity}'),
-                if (item.quantity > 1 && item.unitPrice != null) const SizedBox(width: 16),
-                if (item.unitPrice != null) Text('Price: IDR ${item.unitPrice}'),
-              ],
-            ),
-            
-            // Warranty details
-            if (item.hasWarranty == true) ...[
-              const SizedBox(height: 4),
-              Text(
-                'Warranty: ${item.warrantyPeriodValue}${item.warrantyPeriodUnit == 'months' ? ' months' : ' days'}',
-                style: const TextStyle(fontSize: 12, color: Colors.green),
-              ),
-              if (item.warrantyNotes != null) Text(item.warrantyNotes!, style: const TextStyle(fontSize: 12)),
-            ],
-            
-            // Notes
-            if (item.notes != null && item.notes!.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: Text(item.notes!, style: const TextStyle(fontSize: 12)),
-              ),
-          ],
-        ),
-      ),
-    ),
-  );
-  }
-
-  Widget _buildWarrantyBadge(BuildContext context, int expiryDateMs) {
-    final expiryDate = DateTime.fromMillisecondsSinceEpoch(expiryDateMs);
-    final now = DateTime.now();
-    final daysLeft = expiryDate.difference(now).inDays;
-    
-    Color color;
-    String text;
-    
-    if (expiryDate.isBefore(now)) {
-      color = Colors.red;
-      text = 'EXPIRED';
-    } else if (daysLeft <= 7) {
-      color = Colors.orange;
-      text = '$daysLeft days';
-    } else if (daysLeft <= 30) {
-      color = Colors.blue;
-      text = '$daysLeft days';
-    } else {
-      color = Colors.green;
-      text = 'Active';
-    }
-    
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: color.withOpacity(0.2),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Text(
-        text,
-        style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.bold),
+        ],
       ),
     );
   }
-
-  String _formatDate(int? timestampMs) {
-    if (timestampMs == null) return 'N/A';
-    final date = DateTime.fromMillisecondsSinceEpoch(timestampMs);
-    return '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
-  }
 }
 
-// Extension for string capitalization
-extension on String {
-  String capitalize() => isNotEmpty ? '${this[0].toUpperCase()}${substring(1)}' : this;
+class _ItemCard extends StatelessWidget {
+  const _ItemCard({required this.item, required this.onTap});
+  final MaintenanceItem item;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final warranty = item.hasWarranty && item.warrantyExpiryDate != null
+        ? describeWarranty(item.warrantyExpiryDate!)
+        : null;
+    final wColor = warranty == null
+        ? Colors.green.shade700
+        : warranty.expired
+            ? theme.colorScheme.error
+            : warranty.urgent
+                ? Colors.orange.shade800
+                : warranty.soon
+                    ? Colors.blue.shade700
+                    : Colors.green.shade700;
+
+    final titleText = [
+      formatCategory(item.category),
+      if (item.brand != null && item.brand!.isNotEmpty) item.brand!,
+    ].join(' · ');
+
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(titleText, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
+                  ),
+                  if (warranty != null) ...[
+                    const SizedBox(width: 8),
+                    StatusPill(label: warranty.label, color: wColor),
+                  ],
+                ],
+              ),
+              if (item.partNumber != null && item.partNumber!.isNotEmpty) ...[
+                const SizedBox(height: 4),
+                Text(
+                  'Part #: ${item.partNumber}',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+              const SizedBox(height: 4),
+              Text(
+                [
+                  'Qty ${item.quantity}',
+                  if (item.unitPrice != null) formatIdr(item.unitPrice),
+                ].join(' · '),
+                style: theme.textTheme.bodyMedium,
+              ),
+              if (item.hasWarranty) ...[
+                const SizedBox(height: 6),
+                Text(
+                  [
+                    if (item.warrantyPeriodValue != null)
+                      'Warranty: ${item.warrantyPeriodValue} ${item.warrantyPeriodUnit ?? 'months'}'
+                    else
+                      'Warranty enabled',
+                    if (item.warrantyExpiryDate != null) 'until ${formatDateShort(item.warrantyExpiryDate)}',
+                  ].join(' · '),
+                  style: theme.textTheme.bodySmall?.copyWith(color: wColor, fontWeight: FontWeight.w500),
+                ),
+                if (item.warrantyNotes != null && item.warrantyNotes!.isNotEmpty)
+                  Text(item.warrantyNotes!, style: theme.textTheme.bodySmall),
+              ],
+              if (item.notes != null && item.notes!.isNotEmpty) ...[
+                const SizedBox(height: 4),
+                Text(
+                  item.notes!,
+                  style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

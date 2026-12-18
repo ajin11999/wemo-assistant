@@ -4,14 +4,14 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/images/image_store.dart';
+import '../../core/widgets/ui_kit.dart';
 import 'data/catalog_repository.dart';
 import 'diagram_screen.dart';
 import 'fitment_controller.dart';
 import 'fitment_sheet.dart';
 import 'models.dart';
 
-/// One machine's diagrams: Engine/Frame toggle over a thumbnail grid.
-/// Tapping a tile opens the full diagram with tappable dots.
+/// One machine's exploded diagrams: Engine/Frame switch + search + bike fitment filter.
 class MachineBrowseScreen extends StatefulWidget {
   const MachineBrowseScreen({super.key, required this.machine});
 
@@ -54,45 +54,69 @@ class _MachineBrowseScreenState extends State<MachineBrowseScreen> {
         builder: (context, snap) {
           if (!snap.hasData) return const Center(child: CircularProgressIndicator());
           final all = snap.data!;
-          // While searching, look across both groups (a clerk may not know
-          // whether "cover" is filed under engine or frame); otherwise the
-          // Engine/Frame toggle selects the group.
           final tiles = searching
               ? all.where(matches).toList()
               : all.where((a) => a.groupType == _group).toList();
           return Column(
             children: [
-              _searchField(),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                child: TextField(
+                  controller: _searchController,
+                  textInputAction: TextInputAction.search,
+                  onChanged: (v) => setState(() => _query = v),
+                  decoration: InputDecoration(
+                    isDense: true,
+                    hintText: 'Search diagrams (e.g. E-4, Cylinder, Cover)…',
+                    prefixIcon: const Icon(Icons.search),
+                    suffixIcon: _query.isEmpty
+                        ? null
+                        : IconButton(
+                            icon: const Icon(Icons.clear),
+                            tooltip: 'Clear',
+                            onPressed: () {
+                              _searchController.clear();
+                              setState(() => _query = '');
+                            },
+                          ),
+                  ),
+                ),
+              ),
               if (!searching)
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-                  child: SegmentedButton<String>(
-                    segments: [
-                      ButtonSegment(
-                        value: 'engine',
-                        label: Text('Engine (${all.where((a) => a.groupType == 'engine').length})'),
-                        icon: const Icon(Icons.settings_suggest),
-                      ),
-                      ButtonSegment(
-                        value: 'frame',
-                        label: Text('Frame (${all.where((a) => a.groupType == 'frame').length})'),
-                        icon: const Icon(Icons.two_wheeler),
-                      ),
-                    ],
-                    selected: {_group},
-                    onSelectionChanged: (s) => setState(() => _group = s.first),
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: SegmentedButton<String>(
+                      segments: [
+                        ButtonSegment(
+                          value: 'engine',
+                          label: Text('Engine (${all.where((a) => a.groupType == 'engine').length})'),
+                          icon: const Icon(Icons.settings_suggest),
+                        ),
+                        ButtonSegment(
+                          value: 'frame',
+                          label: Text('Frame (${all.where((a) => a.groupType == 'frame').length})'),
+                          icon: const Icon(Icons.two_wheeler),
+                        ),
+                      ],
+                      selected: {_group},
+                      onSelectionChanged: (s) => setState(() => _group = s.first),
+                    ),
                   ),
                 ),
               if (!searching) _fitmentChip(),
               Expanded(
                 child: tiles.isEmpty
-                    ? Center(
-                        child: Text(searching
-                            ? 'No diagrams match “$_query”.'
-                            : 'No $_group diagrams.'),
+                    ? EmptyView(
+                        icon: Icons.photo_library_outlined,
+                        title: searching ? 'No diagrams found' : 'No $_group diagrams',
+                        subtitle: searching
+                            ? 'No diagrams match “${_query.trim()}”.'
+                            : 'Switch to the other group or sync to fetch diagrams.',
                       )
                     : GridView.builder(
-                        padding: const EdgeInsets.all(12),
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                         gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
                           maxCrossAxisExtent: 220,
                           mainAxisSpacing: 12,
@@ -110,34 +134,6 @@ class _MachineBrowseScreenState extends State<MachineBrowseScreen> {
     );
   }
 
-  /// Filter this machine's diagrams by code or name (e.g. "F-12", "cover").
-  Widget _searchField() {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-      child: TextField(
-        controller: _searchController,
-        textInputAction: TextInputAction.search,
-        onChanged: (v) => setState(() => _query = v),
-        decoration: InputDecoration(
-          isDense: true,
-          hintText: 'Search diagrams (e.g. code or name)',
-          prefixIcon: const Icon(Icons.search),
-          suffixIcon: _query.isEmpty
-              ? null
-              : IconButton(
-                  icon: const Icon(Icons.clear),
-                  onPressed: () {
-                    _searchController.clear();
-                    setState(() => _query = '');
-                  },
-                ),
-        ),
-      ),
-    );
-  }
-
-  /// "Customer's bike" chip — only when the machine has variants or
-  /// serial-ranged resolutions to filter by.
   Widget _fitmentChip() {
     return FutureBuilder<bool>(
       future: _fitmentAvailable,
@@ -150,21 +146,20 @@ class _MachineBrowseScreenState extends State<MachineBrowseScreen> {
               machineLabel: widget.machine.label,
             );
         return Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
           child: Align(
             alignment: Alignment.centerLeft,
             child: fitment.isActive
                 ? InputChip(
                     avatar: const Icon(Icons.filter_alt, size: 18),
-                    label: Text(fitment.label),
+                    label: Text('Bike filter: ${fitment.label}'),
                     onPressed: open,
-                    onDeleted: () =>
-                        context.read<FitmentController>().clear(widget.machine.id),
+                    onDeleted: () => context.read<FitmentController>().clear(widget.machine.id),
                     deleteButtonTooltipMessage: 'Clear',
                   )
                 : ActionChip(
                     avatar: const Icon(Icons.tune, size: 18),
-                    label: const Text("Customer's bike: any variant / serial"),
+                    label: const Text("Filter by customer's bike (variant / serial)"),
                     onPressed: open,
                   ),
           ),
@@ -197,14 +192,20 @@ class _AssemblyCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(tile.code,
-                      style: theme.textTheme.labelSmall
-                          ?.copyWith(color: theme.colorScheme.primary, fontWeight: FontWeight.bold)),
+                  Text(
+                    tile.code,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: theme.colorScheme.primary,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
                   const SizedBox(height: 2),
-                  Text(tile.name,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodyMedium),
+                  Text(
+                    tile.name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w500),
+                  ),
                 ],
               ),
             ),
@@ -215,8 +216,6 @@ class _AssemblyCard extends StatelessWidget {
   }
 }
 
-/// Cached diagram file rendered as a thumbnail; placeholder when the image
-/// hasn't been uploaded or synced yet.
 class _DiagramThumb extends StatelessWidget {
   const _DiagramThumb({required this.assemblyId, required this.hasImage});
 
@@ -229,10 +228,20 @@ class _DiagramThumb extends StatelessWidget {
     final placeholder = Container(
       color: theme.colorScheme.surfaceContainerHighest,
       alignment: Alignment.center,
-      child: Icon(
-        hasImage ? Icons.image_outlined : Icons.hide_image_outlined,
-        size: 32,
-        color: theme.colorScheme.onSurfaceVariant,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            hasImage ? Icons.image_outlined : Icons.list_alt_outlined,
+            size: 28,
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+          const SizedBox(height: 4),
+          Text(
+            hasImage ? 'Tap to load' : 'Parts list',
+            style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+          ),
+        ],
       ),
     );
     if (!hasImage) return placeholder;
@@ -242,9 +251,9 @@ class _DiagramThumb extends StatelessWidget {
         final file = snap.data;
         if (file == null || !file.existsSync()) return placeholder;
         return Container(
-          color: Colors.white, // diagrams are black-on-white scans
+          color: Colors.white,
           alignment: Alignment.center,
-          padding: const EdgeInsets.all(4),
+          padding: const EdgeInsets.all(6),
           child: Image.file(file, fit: BoxFit.contain, cacheWidth: 440),
         );
       },

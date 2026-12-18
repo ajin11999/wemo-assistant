@@ -183,4 +183,15 @@ class CatalogRepository {
     }
     return items.values.toList();
   }
+
+  /// Workshop labor (FRT) entries for this assembly, if present in the replica.
+  Future<List<ServiceItemView>> assemblyServiceItems(String assemblyId) async {
+    final rows = await (db.select(db.serviceItems)
+          ..where((t) => t.assemblyId.equals(assemblyId) & t.deletedAt.isNull())
+          ..orderBy([(t) => OrderingTerm(expression: t.refNo), (t) => OrderingTerm(expression: t.name)]))
+        .get();
+    return rows
+        .map((r) => ServiceItemView(refNo: r.refNo, name: r.name, frtHours: r.frtHours, note: r.note))
+        .toList();
+  }
 }

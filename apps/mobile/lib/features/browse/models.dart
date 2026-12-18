@@ -171,3 +171,18 @@ class DiagramItem {
     return resolutions.any((r) => r.appliesTo(fitment));
   }
 }
+
+/// Workshop labor (FRT) entry attached to an assembly.
+class ServiceItemView {
+  const ServiceItemView({
+    this.refNo,
+    required this.name,
+    this.frtHours,
+    this.note,
+  });
+
+  final String? refNo;
+  final String name;
+  final double? frtHours;
+  final String? note;
+}

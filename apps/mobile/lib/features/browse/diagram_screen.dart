@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/images/image_store.dart';
 import '../../core/settings/app_settings.dart';
+import '../../core/widgets/ui_kit.dart';
 import '../search/part_detail_screen.dart';
 import '../sync/data/sync_api.dart';
 import 'data/catalog_repository.dart';
@@ -33,6 +34,7 @@ class _DiagramData {
     required this.imageFile,
     required this.aspectRatio,
     required this.items,
+    required this.serviceItems,
     required this.fitmentAvailable,
     required this.order,
   });
@@ -40,8 +42,9 @@ class _DiagramData {
   final File? imageFile;
   final double aspectRatio;
   final List<DiagramItem> items;
-  final bool fitmentAvailable; // machine has variants or serial-ranged resolutions
-  final List<String> order; // machine's assembly ids in grid order, for prev/next
+  final List<ServiceItemView> serviceItems;
+  final bool fitmentAvailable;
+  final List<String> order;
 }
 
 class _DiagramScreenState extends State<DiagramScreen> {
@@ -55,7 +58,6 @@ class _DiagramScreenState extends State<DiagramScreen> {
   void initState() {
     super.initState();
     _assemblyId = widget.assemblyId;
-    // Capture providers before the async gaps.
     _future = _load(
       context.read<CatalogRepository>(),
       context.read<ImageStore>(),
@@ -71,7 +73,7 @@ class _DiagramScreenState extends State<DiagramScreen> {
             break;
           }
         }
-      }, onError: (Object _) {}); // FutureBuilder displays the load error.
+      }, onError: (Object _) {});
     }
   }
 
@@ -86,6 +88,13 @@ class _DiagramScreenState extends State<DiagramScreen> {
     final items = await repo.diagramItems(assemblyId);
     final fitmentAvailable = await repo.fitmentAvailable(meta.machineId);
     final order = await repo.assemblyOrder(meta.machineId);
+
+    // Optional FRT labor rows — guarded so lightweight test fakes remain compatible.
+    List<ServiceItemView> serviceItems = const [];
+    try {
+      serviceItems = await repo.assemblyServiceItems(assemblyId);
+    } catch (_) {}
+
     final file = meta.hasImage ? await store.fileFor(assemblyId) : null;
 
     File? imageFile;
@@ -96,7 +105,7 @@ class _DiagramScreenState extends State<DiagramScreen> {
         aspect = await _decodeAspect(file) ?? 1.0;
       }
     } else if (meta.hasImage) {
-      // On-demand fetch fallback: image is in server catalog but not cached locally.
+      // On-demand fetch fallback when image exists on server but wasn't cached yet.
       try {
         final api = SyncApi(baseUrl: settings.baseUrl, apiKey: settings.apiKey);
         try {
@@ -115,7 +124,7 @@ class _DiagramScreenState extends State<DiagramScreen> {
           api.dispose();
         }
       } catch (_) {
-        // Network/offline failure: fall back to placeholder gracefully
+        // Offline/network error: fall back cleanly to placeholder.
       }
     }
     return _DiagramData(
@@ -123,6 +132,7 @@ class _DiagramScreenState extends State<DiagramScreen> {
       imageFile: imageFile,
       aspectRatio: aspect,
       items: items,
+      serviceItems: serviceItems,
       fitmentAvailable: fitmentAvailable,
       order: order,
     );
@@ -177,6 +187,7 @@ class _DiagramScreenState extends State<DiagramScreen> {
 
   void _openPartsList(_DiagramData data, Fitment fitment) {
     final items = data.items.toList()..sort((a, b) => compareRefNo(a.refNo, b.refNo));
+    final hasLabor = data.serviceItems.isNotEmpty;
 
     showModalBottomSheet<void>(
       context: context,
@@ -184,48 +195,87 @@ class _DiagramScreenState extends State<DiagramScreen> {
       showDragHandle: true,
       builder: (sheetContext) => DraggableScrollableSheet(
         expand: false,
-        initialChildSize: 0.55,
-        maxChildSize: 0.9,
-        builder: (context, scrollController) => ListView.builder(
-          controller: scrollController,
-          itemCount: items.length,
-          itemBuilder: (context, i) {
-            final item = items[i];
-            final dimmed = fitment.isActive && !item.appliesTo(fitment);
-            final theme = Theme.of(context);
-            // Dimmed (not-for-this-fitment) rows stay tappable so the clerk
-            // can still inspect them.
-            return ListTile(
-              leading: CircleAvatar(
-                backgroundColor: item.itemId == _selected?.itemId
-                    ? theme.colorScheme.error
-                    : dimmed
-                        ? theme.colorScheme.outline
-                        : theme.colorScheme.primary,
-                foregroundColor: Colors.white,
-                child: Text(item.refNo, style: const TextStyle(fontWeight: FontWeight.bold)),
+        initialChildSize: 0.6,
+        maxChildSize: 0.92,
+        builder: (context, scrollController) {
+          final theme = Theme.of(context);
+          return ListView(
+            controller: scrollController,
+            padding: const EdgeInsets.only(bottom: 24),
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        '${data.meta.code} · Parts (${items.length})',
+                        style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                    if (fitment.isActive) StatusPill(label: fitment.label, color: theme.colorScheme.primary),
+                  ],
+                ),
               ),
-              title: Text(
-                item.partName ?? 'Unnamed part',
-                style: dimmed ? TextStyle(color: theme.colorScheme.outline) : null,
-              ),
-              subtitle: Text(
-                [_numbersSummary(item, fitment), if (item.centers.isEmpty) 'No mapped dot'].join(' · '),
-                style: dimmed ? TextStyle(color: theme.colorScheme.outline) : null,
-              ),
-              onTap: () {
-                Navigator.of(sheetContext).pop();
-                _select(item, focus: true);
-              },
-            );
-          },
-        ),
+              for (final item in items)
+                Builder(
+                  builder: (context) {
+                    final dimmed = fitment.isActive && !item.appliesTo(fitment);
+                    return ListTile(
+                      leading: CircleAvatar(
+                        backgroundColor: item.itemId == _selected?.itemId
+                            ? theme.colorScheme.error
+                            : dimmed
+                                ? theme.colorScheme.outline
+                                : theme.colorScheme.primary,
+                        foregroundColor: Colors.white,
+                        child: Text(item.refNo, style: const TextStyle(fontWeight: FontWeight.bold)),
+                      ),
+                      title: Text(
+                        item.partName ?? 'Unnamed part',
+                        style: dimmed ? TextStyle(color: theme.colorScheme.outline) : null,
+                      ),
+                      subtitle: Text(
+                        [_numbersSummary(item, fitment), if (item.centers.isEmpty) 'No mapped dot'].join(' · '),
+                        style: dimmed ? TextStyle(color: theme.colorScheme.outline) : null,
+                      ),
+                      onTap: () {
+                        Navigator.of(sheetContext).pop();
+                        _select(item, focus: true);
+                      },
+                    );
+                  },
+                ),
+              if (hasLabor) ...[
+                const Divider(height: 24),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                  child: Text(
+                    'Workshop Labor / FRT (${data.serviceItems.length})',
+                    style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+                  ),
+                ),
+                for (final svc in data.serviceItems)
+                  ListTile(
+                    dense: true,
+                    leading: const Icon(Icons.schedule_outlined),
+                    title: Text(svc.name),
+                    subtitle: svc.note != null ? Text(svc.note!) : null,
+                    trailing: svc.frtHours != null
+                        ? StatusPill(
+                            label: '${svc.frtHours!.toStringAsFixed(1)} h',
+                            color: theme.colorScheme.secondary,
+                          )
+                        : null,
+                  ),
+              ],
+            ],
+          );
+        },
       ),
     );
   }
 
-  /// Short subtitle for a parts-list row: the resolved number(s) that apply to
-  /// the fitment (or the primary number when the position has no resolutions).
   String _numbersSummary(DiagramItem item, Fitment fitment) {
     if (item.resolutions.isEmpty) return item.primaryNumber ?? 'No part number';
     final applicable = fitment.isActive
@@ -292,50 +342,79 @@ class _DiagramScreenState extends State<DiagramScreen> {
   }
 
   Widget _body(_DiagramData data, Fitment fitment) {
+    final theme = Theme.of(context);
     final dimmed = <String>{
       if (fitment.isActive)
         for (final item in data.items)
           if (!item.appliesTo(fitment)) item.itemId,
     };
+    final mappedCount = data.items.where((it) => it.centers.isNotEmpty).length;
+    final unmappedCount = data.items.length - mappedCount;
+
     return Column(
       children: [
         if (fitment.isActive) _FitmentBanner(fitment: fitment, data: data),
+        if (data.imageFile != null && data.items.isNotEmpty && unmappedCount > 0)
+          Material(
+            color: theme.colorScheme.surfaceContainerHigh,
+            child: InkWell(
+              onTap: () => _openPartsList(data, fitment),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                child: Row(
+                  children: [
+                    Icon(Icons.format_list_numbered, size: 16, color: theme.colorScheme.primary),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        mappedCount == 0
+                            ? 'No dots mapped on this diagram yet — tap to view all ${data.items.length} parts'
+                            : '$unmappedCount part${unmappedCount == 1 ? '' : 's'} not mapped as dots — tap for full parts list',
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    ),
+                    Icon(Icons.chevron_right, size: 18, color: theme.colorScheme.onSurfaceVariant),
+                  ],
+                ),
+              ),
+            ),
+          ),
         Expanded(
           child: data.imageFile == null
-              ? Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(32),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.image_not_supported_outlined,
-                          size: 48,
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ? EmptyView(
+                  icon: data.meta.hasImage ? Icons.cloud_download_outlined : Icons.list_alt_outlined,
+                  title: data.meta.hasImage
+                      ? 'Diagram image not cached yet'
+                      : 'Table-only assembly (no image)',
+                  subtitle: data.meta.hasImage
+                      ? 'Download the image when online, or open the Parts List to inspect all ${data.items.length} parts.'
+                      : 'This catalog section lists parts without an exploded drawing.',
+                  action: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (data.items.isNotEmpty)
+                        FilledButton.icon(
+                          icon: const Icon(Icons.format_list_numbered),
+                          label: Text('Open Parts List (${data.items.length})'),
+                          onPressed: () => _openPartsList(data, fitment),
                         ),
-                        const SizedBox(height: 12),
-                        Text(
-                          'No diagram image cached for “${data.meta.code}”.\nIt may not be uploaded yet, or sync hasn’t fetched it.',
-                          textAlign: TextAlign.center,
+                      if (data.meta.hasImage) ...[
+                        const SizedBox(height: 10),
+                        OutlinedButton.icon(
+                          icon: const Icon(Icons.download),
+                          label: const Text('Download Diagram'),
+                          onPressed: () {
+                            setState(() {
+                              _future = _load(
+                                context.read<CatalogRepository>(),
+                                context.read<ImageStore>(),
+                                context.read<AppSettings>(),
+                              );
+                            });
+                          },
                         ),
-                        if (data.meta.hasImage) ...[
-                          const SizedBox(height: 16),
-                          FilledButton.tonalIcon(
-                            icon: const Icon(Icons.download),
-                            label: const Text('Download Diagram'),
-                            onPressed: () {
-                              setState(() {
-                                _future = _load(
-                                  context.read<CatalogRepository>(),
-                                  context.read<ImageStore>(),
-                                  context.read<AppSettings>(),
-                                );
-                              });
-                            },
-                          ),
-                        ],
                       ],
-                    ),
+                    ],
                   ),
                 )
               : Padding(
@@ -373,8 +452,6 @@ class _DiagramScreenState extends State<DiagramScreen> {
   }
 }
 
-/// Thin bottom strip: previous / next assembly in catalog order. Hidden while
-/// a part card is open (the card takes its place).
 class _PrevNextStrip extends StatelessWidget {
   const _PrevNextStrip({required this.data, required this.onGo});
 
@@ -402,8 +479,7 @@ class _PrevNextStrip extends StatelessWidget {
               child: Text(
                 '${index + 1} / ${order.length}',
                 textAlign: TextAlign.center,
-                style: theme.textTheme.bodySmall
-                    ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
               ),
             ),
             IconButton(
@@ -418,7 +494,6 @@ class _PrevNextStrip extends StatelessWidget {
   }
 }
 
-/// Thin strip showing the active fitment; tap to edit, x to clear.
 class _FitmentBanner extends StatelessWidget {
   const _FitmentBanner({required this.fitment, required this.data});
 
@@ -445,8 +520,7 @@ class _FitmentBanner extends StatelessWidget {
               Expanded(
                 child: Text(
                   'Showing parts for ${fitment.label}',
-                  style: theme.textTheme.bodySmall
-                      ?.copyWith(color: theme.colorScheme.onSecondaryContainer),
+                  style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSecondaryContainer),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
@@ -454,8 +528,7 @@ class _FitmentBanner extends StatelessWidget {
                 icon: const Icon(Icons.close, size: 16),
                 visualDensity: VisualDensity.compact,
                 tooltip: 'Clear',
-                onPressed: () =>
-                    context.read<FitmentController>().clear(data.meta.machineId),
+                onPressed: () => context.read<FitmentController>().clear(data.meta.machineId),
               ),
             ],
           ),
@@ -476,9 +549,6 @@ class _SelectedItemCard extends StatelessWidget {
   final DiagramItem item;
   final Fitment fitment;
   final VoidCallback onClose;
-
-  /// Opens the canonical part's detail (all numbers, colors, aliases). Null
-  /// when the position has no linked part.
   final VoidCallback? onOpenPart;
 
   @override
@@ -486,49 +556,60 @@ class _SelectedItemCard extends StatelessWidget {
     final theme = Theme.of(context);
     return Material(
       elevation: 8,
-      child: InkWell(
-        onTap: onOpenPart,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 8, 16),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              CircleAvatar(
-                backgroundColor: theme.colorScheme.error,
-                foregroundColor: Colors.white,
-                child: Text(item.refNo, style: const TextStyle(fontWeight: FontWeight.bold)),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(item.partName ?? 'Unnamed part', style: theme.textTheme.titleMedium),
-                    const SizedBox(height: 2),
-                    ..._numbers(theme),
-                    if (onOpenPart != null) ...[
-                      const SizedBox(height: 6),
-                      Text(
-                        'Tap for full detail',
-                        style: theme.textTheme.bodySmall
-                            ?.copyWith(color: theme.colorScheme.primary),
-                      ),
-                    ],
-                  ],
+      child: SafeArea(
+        top: false,
+        child: InkWell(
+          onTap: onOpenPart,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 8, 14),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                CircleAvatar(
+                  backgroundColor: theme.colorScheme.error,
+                  foregroundColor: Colors.white,
+                  child: Text(item.refNo, style: const TextStyle(fontWeight: FontWeight.bold)),
                 ),
-              ),
-              IconButton(icon: const Icon(Icons.close), onPressed: onClose, tooltip: 'Clear'),
-            ],
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        item.partName ?? 'Unnamed part',
+                        style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+                      ),
+                      const SizedBox(height: 2),
+                      ..._numbers(theme),
+                      if (onOpenPart != null) ...[
+                        const SizedBox(height: 6),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              'Tap for full detail',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: theme.colorScheme.primary,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const SizedBox(width: 2),
+                            Icon(Icons.chevron_right, size: 16, color: theme.colorScheme.primary),
+                          ],
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                IconButton(icon: const Icon(Icons.close), onPressed: onClose, tooltip: 'Clear'),
+              ],
+            ),
           ),
         ),
       ),
     );
   }
 
-  /// The position's part numbers. With resolutions we show the actual resolved
-  /// number(s) + qty + applicability; an active fitment narrows to the
-  /// applicable ones (or explains that none apply). Without resolutions, fall
-  /// back to the base part's primary number.
   List<Widget> _numbers(ThemeData theme) {
     if (item.resolutions.isEmpty) {
       return [
@@ -546,12 +627,13 @@ class _SelectedItemCard extends StatelessWidget {
         fitment.isActive ? item.resolutions.where((r) => r.appliesTo(fitment)).toList() : item.resolutions;
 
     if (applicable.isEmpty) {
-      // Fitment active and nothing matches: say so, then list what it fits.
       return [
         Text(
           'Not used on ${fitment.label}',
-          style: theme.textTheme.bodyMedium
-              ?.copyWith(color: theme.colorScheme.error, fontWeight: FontWeight.w600),
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: theme.colorScheme.error,
+            fontWeight: FontWeight.w600,
+          ),
         ),
         const SizedBox(height: 2),
         for (final r in item.resolutions) _resolutionLine(theme, r, dimmed: true),
@@ -563,8 +645,12 @@ class _SelectedItemCard extends StatelessWidget {
     ];
   }
 
-  Widget _resolutionLine(ThemeData theme, ItemResolutionView r,
-      {required bool dimmed, bool showLabel = true}) {
+  Widget _resolutionLine(
+    ThemeData theme,
+    ItemResolutionView r, {
+    required bool dimmed,
+    bool showLabel = true,
+  }) {
     final color = dimmed ? theme.colorScheme.outline : theme.colorScheme.onSurfaceVariant;
     final label = r.label;
     return Padding(

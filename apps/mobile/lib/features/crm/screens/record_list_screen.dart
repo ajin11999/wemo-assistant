@@ -1,12 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../core/db/app_database.dart';
+import '../../../core/db/app_database.dart' hide Color, Colors;
+import '../../../core/util/format.dart';
+import '../../../core/widgets/ui_kit.dart';
+import '../data/customer_repository.dart';
 import '../data/record_repository.dart';
+import 'customer_search_screen.dart';
 import 'record_detail_screen.dart';
 import 'record_edit_screen.dart';
 
-/// Screen that lists maintenance records with filtering.
+/// Lists maintenance & purchase records with type filter + search, reachable both
+/// globally from the CRM tab and scoped to a single customer or vehicle.
 class RecordListScreen extends StatefulWidget {
   const RecordListScreen({super.key, this.customerId, this.vehicleId});
 
@@ -19,7 +24,10 @@ class RecordListScreen extends StatefulWidget {
 
 class _RecordListScreenState extends State<RecordListScreen> {
   String _filterType = 'all';
-  List<MaintenanceRecord> _records = [];
+  String _query = '';
+  final _searchController = TextEditingController();
+  List<MaintenanceRecord> _records = const [];
+  Map<String, String> _customerNames = const {};
   bool _isLoading = true;
 
   @override
@@ -28,47 +36,69 @@ class _RecordListScreenState extends State<RecordListScreen> {
     _loadRecords();
   }
 
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
   Future<void> _loadRecords() async {
-    final db = Provider.of<AppDatabase>(context, listen: false);
-    final repository = RecordRepository(db);
+    final db = context.read<AppDatabase>();
+    final repo = RecordRepository(db);
+    final custRepo = CustomerRepository(db);
 
     try {
-      List<MaintenanceRecord> records;
+      final List<MaintenanceRecord> records;
       if (widget.customerId != null) {
-        records = await repository.getRecordsForCustomer(widget.customerId!);
+        records = await repo.getRecordsForCustomer(widget.customerId!);
       } else if (widget.vehicleId != null) {
-        records = await repository.getRecordsForVehicle(widget.vehicleId!);
+        records = await repo.getRecordsForVehicle(widget.vehicleId!);
       } else {
-        records = await repository.getAllRecords();
+        records = await repo.getAllRecords();
       }
-
-      // Apply type filter
-      if (mounted) {
-        setState(() {
-          _records = records;
-          _isLoading = false;
-        });
-      }
+      final customers = await custRepo.getAllCustomers();
+      if (!mounted) return;
+      setState(() {
+        _records = records;
+        _customerNames = {for (final c in customers) c.id: c.name};
+        _isLoading = false;
+      });
     } catch (e) {
-      if (mounted) {
-        setState(() {
-          _isLoading = false;
-        });
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error loading records: $e')),
-        );
-      }
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error loading records: $e')));
     }
   }
 
-  List<MaintenanceRecord> _getFilteredRecords() {
-    if (_filterType == 'all') return _records;
-    return _records.where((r) => r.type == _filterType).toList();
+  Future<void> _createRecord() async {
+    String? customerId = widget.customerId;
+    if (customerId == null) {
+      customerId = await Navigator.push<String?>(
+        context,
+        MaterialPageRoute(builder: (_) => const CustomerSearchScreen()),
+      );
+    }
+    if (customerId == null || !mounted) return;
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => RecordEditScreen(customerId: customerId!, vehicleId: widget.vehicleId),
+      ),
+    );
+    if (mounted) _loadRecords();
   }
 
   @override
   Widget build(BuildContext context) {
-    final filteredRecords = _getFilteredRecords();
+    final q = _query.trim().toLowerCase();
+    final filtered = _records.where((r) {
+      if (_filterType != 'all' && r.type != _filterType) return false;
+      if (q.isEmpty) return true;
+      final cname = _customerNames[r.customerId] ?? '';
+      final hay = '$cname ${r.description} ${r.invoiceNumber ?? ''} ${r.type}'.toLowerCase();
+      return q.split(RegExp(r'\s+')).every(hay.contains);
+    }).toList();
+
     final title = widget.customerId != null
         ? 'Customer Records'
         : widget.vehicleId != null
@@ -76,88 +106,105 @@ class _RecordListScreenState extends State<RecordListScreen> {
             : 'All Records';
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(title),
-        actions: [
-          // Filter dropdown
-          DropdownButton<String>(
-            value: _filterType,
-            items: [
-              const DropdownMenuItem(value: 'all', child: Text('All')),
-              const DropdownMenuItem(value: 'service', child: Text('Service')),
-              const DropdownMenuItem(value: 'purchase', child: Text('Purchase')),
-            ],
-            onChanged: (value) => setState(() => _filterType = value!),
+      appBar: AppBar(title: Text(title)),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: _createRecord,
+        icon: const Icon(Icons.add),
+        label: const Text('New Record'),
+      ),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+            child: TextField(
+              controller: _searchController,
+              onChanged: (v) => setState(() => _query = v),
+              decoration: InputDecoration(
+                isDense: true,
+                hintText: 'Search by customer, description, or invoice…',
+                prefixIcon: const Icon(Icons.search),
+                suffixIcon: _query.isEmpty
+                    ? null
+                    : IconButton(
+                        icon: const Icon(Icons.clear),
+                        onPressed: () {
+                          _searchController.clear();
+                          setState(() => _query = '');
+                        },
+                      ),
+              ),
+            ),
           ),
-          IconButton(
-            icon: const Icon(Icons.add),
-            onPressed: () {
-              if (widget.customerId != null) {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => RecordEditScreen(customerId: widget.customerId!),
-                  ),
-                ).then((_) => _loadRecords());
-              } else {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Please open from a customer to add records')),
-                );
-              }
-            },
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: SizedBox(
+              width: double.infinity,
+              child: SegmentedButton<String>(
+                segments: const [
+                  ButtonSegment(value: 'all', label: Text('All')),
+                  ButtonSegment(value: 'service', label: Text('Service')),
+                  ButtonSegment(value: 'purchase', label: Text('Purchase')),
+                ],
+                selected: {_filterType},
+                onSelectionChanged: (s) => setState(() => _filterType = s.first),
+              ),
+            ),
+          ),
+          Expanded(
+            child: _isLoading
+                ? const Center(child: CircularProgressIndicator())
+                : filtered.isEmpty
+                    ? EmptyView(
+                        icon: Icons.receipt_long_outlined,
+                        title: 'No records found',
+                        subtitle: _records.isEmpty
+                            ? 'Tap “New Record” to log a workshop service or counter parts purchase.'
+                            : 'Try clearing your search or switching the filter.',
+                      )
+                    : ListView.separated(
+                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 92),
+                        itemCount: filtered.length,
+                        separatorBuilder: (_, _) => const SizedBox(height: 8),
+                        itemBuilder: (context, i) {
+                          final record = filtered[i];
+                          final isService = record.type == 'service';
+                          final color = isService ? Colors.blue.shade700 : Colors.green.shade700;
+                          final customerName = _customerNames[record.customerId];
+                          return Card(
+                            clipBehavior: Clip.antiAlias,
+                            child: ListTile(
+                              leading: CircleAvatar(
+                                backgroundColor: color.withValues(alpha: 0.14),
+                                foregroundColor: color,
+                                child: Icon(
+                                  isService ? Icons.build_outlined : Icons.shopping_bag_outlined,
+                                  size: 20,
+                                ),
+                              ),
+                              title: Text(record.description, style: const TextStyle(fontWeight: FontWeight.w600)),
+                              subtitle: Text(
+                                [
+                                  if (customerName != null && widget.customerId == null) customerName,
+                                  formatDateShort(record.date),
+                                  if (record.totalAmount != null) formatIdr(record.totalAmount),
+                                  if (record.invoiceNumber != null && record.invoiceNumber!.isNotEmpty)
+                                    '#${record.invoiceNumber}',
+                                ].join(' · '),
+                              ),
+                              trailing: const Icon(Icons.chevron_right),
+                              onTap: () => Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => RecordDetailScreen(recordId: record.id),
+                                ),
+                              ).then((_) => _loadRecords()),
+                            ),
+                          );
+                        },
+                      ),
           ),
         ],
       ),
-      body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : filteredRecords.isEmpty
-              ? Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(Icons.assignment_outlined, size: 64, color: Colors.grey),
-                      const SizedBox(height: 16),
-                      Text('No ${_filterType == 'all' ? '' : _filterType} records found'),
-                    ],
-                  ),
-                )
-              : ListView.builder(
-                  itemCount: filteredRecords.length,
-                  itemBuilder: (context, index) {
-                    final record = filteredRecords[index];
-                    return Card(
-                      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                      child: ListTile(
-                        leading: Icon(
-                          record.type == 'service' ? Icons.build : Icons.shopping_cart,
-                          color: record.type == 'service' ? Colors.blue : Colors.green,
-                        ),
-                        title: Text(record.description),
-                        subtitle: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(_formatDate(record.date)),
-                            if (record.invoiceNumber != null) Text('Invoice: ${record.invoiceNumber}'),
-                            if (record.totalAmount != null) Text('Total: IDR ${record.totalAmount}'),
-                          ],
-                        ),
-                        trailing: const Icon(Icons.chevron_right),
-                        onTap: () => Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => RecordDetailScreen(recordId: record.id),
-                          ),
-                        ).then((_) => _loadRecords()),
-                      ),
-                    );
-                  },
-                ),
     );
-  }
-
-  String _formatDate(int? timestampMs) {
-    if (timestampMs == null) return 'N/A';
-    final date = DateTime.fromMillisecondsSinceEpoch(timestampMs);
-    return '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
   }
 }

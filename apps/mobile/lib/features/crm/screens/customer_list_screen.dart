@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../core/db/app_database.dart';
+import '../../../core/db/app_database.dart' hide Color, Colors;
+import '../../../core/widgets/ui_kit.dart';
 import '../data/customer_repository.dart';
 import 'customer_detail_screen.dart';
 import 'customer_edit_screen.dart';
+import 'record_list_screen.dart';
+import 'warranties_screen.dart';
 
-/// Screen that lists all customers with search functionality.
+/// CRM tab root: live list of customers (reactive to edits & sync), with quick
+/// access to All Records and Expiring Warranties.
 class CustomerListScreen extends StatefulWidget {
   const CustomerListScreen({super.key});
 
@@ -16,126 +20,178 @@ class CustomerListScreen extends StatefulWidget {
 
 class _CustomerListScreenState extends State<CustomerListScreen> {
   final TextEditingController _searchController = TextEditingController();
-  List<Customer> _customers = [];
-  List<Customer> _filteredCustomers = [];
-  bool _isLoading = true;
-
-  @override
-  void initState() {
-    super.initState();
-    _loadCustomers();
-    _searchController.addListener(_onSearchChanged);
-  }
+  String _query = '';
 
   @override
   void dispose() {
-    _searchController.removeListener(_onSearchChanged);
     _searchController.dispose();
     super.dispose();
   }
 
-  Future<void> _loadCustomers() async {
-    final db = Provider.of<AppDatabase>(context, listen: false);
-    final repository = CustomerRepository(db);
-
-    try {
-      final customers = await repository.getAllCustomers();
-      if (mounted) {
-        setState(() {
-          _customers = customers;
-          _filteredCustomers = customers;
-          _isLoading = false;
-        });
-      }
-    } catch (e) {
-      if (mounted) {
-        setState(() {
-          _isLoading = false;
-        });
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error loading customers: $e')),
-        );
-      }
-    }
-  }
-
-  void _onSearchChanged() {
-    final query = _searchController.text.toLowerCase().trim();
-    setState(() {
-      if (query.isEmpty) {
-        _filteredCustomers = _customers;
-      } else {
-        _filteredCustomers = _customers.where((customer) {
-          final hay = '${customer.name} ${customer.phone ?? ''} ${customer.phoneAlt ?? ''} ${customer.email ?? ''} ${customer.tag ?? ''} ${customer.address ?? ''}'.toLowerCase();
-          return hay.contains(query);
-        }).toList();
-      }
-    });
+  bool _matches(Customer c, String q) {
+    final hay =
+        '${c.name} ${c.phone ?? ''} ${c.phoneAlt ?? ''} ${c.email ?? ''} ${c.tag ?? ''} ${c.address ?? ''}'
+            .toLowerCase();
+    return q.split(RegExp(r'\s+')).every(hay.contains);
   }
 
   @override
   Widget build(BuildContext context) {
+    final db = context.read<AppDatabase>();
+    final repo = CustomerRepository(db);
+    final theme = Theme.of(context);
+
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Customers'),
+        title: const Text('Workshop CRM'),
         actions: [
           IconButton(
-            icon: const Icon(Icons.add),
+            tooltip: 'All Records',
+            icon: const Icon(Icons.receipt_long_outlined),
             onPressed: () => Navigator.push(
               context,
-              MaterialPageRoute(builder: (context) => const CustomerEditScreen()),
-            ).then((_) => _loadCustomers()),
+              MaterialPageRoute(builder: (_) => const RecordListScreen()),
+            ),
+          ),
+          IconButton(
+            tooltip: 'Expiring Warranties',
+            icon: const Icon(Icons.verified_user_outlined),
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const WarrantiesScreen()),
+            ),
           ),
         ],
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(56),
-          child: Padding(
-            padding: const EdgeInsets.all(8),
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const CustomerEditScreen()),
+        ),
+        icon: const Icon(Icons.person_add_alt_1),
+        label: const Text('New Customer'),
+      ),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
             child: TextField(
               controller: _searchController,
+              textInputAction: TextInputAction.search,
+              onChanged: (v) => setState(() => _query = v),
               decoration: InputDecoration(
-                hintText: 'Search customers...',
+                isDense: true,
+                hintText: 'Search customers by name, phone, or tag…',
                 prefixIcon: const Icon(Icons.search),
-                suffixIcon: _searchController.text.isEmpty
+                suffixIcon: _query.isEmpty
                     ? null
                     : IconButton(
                         icon: const Icon(Icons.clear),
+                        tooltip: 'Clear',
                         onPressed: () {
                           _searchController.clear();
+                          setState(() => _query = '');
                         },
                       ),
-                border: const OutlineInputBorder(),
-                filled: true,
-                fillColor: Colors.white,
               ),
             ),
           ),
-        ),
-      ),
-      body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : _filteredCustomers.isEmpty
-              ? const Center(
-                  child: Text('No customers found.'),
-                )
-              : ListView.builder(
-                  itemCount: _filteredCustomers.length,
-                  itemBuilder: (context, index) {
-                    final customer = _filteredCustomers[index];
-                    return ListTile(
-                      leading: const Icon(Icons.person),
-                      title: Text(customer.name),
-                      subtitle: customer.phone != null ? Text(customer.phone!) : null,
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () => Navigator.push(
+          Expanded(
+            child: StreamBuilder<List<Customer>>(
+              stream: repo.watchAllCustomers(),
+              builder: (context, snap) {
+                if (!snap.hasData) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                final all = snap.data!;
+                if (all.isEmpty) {
+                  return EmptyView(
+                    icon: Icons.people_outline,
+                    title: 'No customers yet',
+                    subtitle: 'Add your first customer to track their motorcycles, service history, and warranties.',
+                    action: FilledButton.icon(
+                      icon: const Icon(Icons.person_add_alt_1),
+                      label: const Text('Add Customer'),
+                      onPressed: () => Navigator.push(
                         context,
-                        MaterialPageRoute(
-                          builder: (context) => CustomerDetailScreen(customerId: customer.id),
+                        MaterialPageRoute(builder: (_) => const CustomerEditScreen()),
+                      ),
+                    ),
+                  );
+                }
+
+                final q = _query.trim().toLowerCase();
+                final filtered = q.isEmpty ? all : all.where((c) => _matches(c, q)).toList();
+
+                if (filtered.isEmpty) {
+                  return EmptyView(
+                    icon: Icons.search_off,
+                    title: 'No matching customers',
+                    subtitle: 'No customers match “${_query.trim()}”.',
+                  );
+                }
+
+                return ListView.separated(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 92),
+                  itemCount: filtered.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 8),
+                  itemBuilder: (context, index) {
+                    final customer = filtered[index];
+                    return Card(
+                      clipBehavior: Clip.antiAlias,
+                      child: ListTile(
+                        leading: CircleAvatar(
+                          backgroundColor: theme.colorScheme.primaryContainer,
+                          foregroundColor: theme.colorScheme.onPrimaryContainer,
+                          child: Text(
+                            customer.name.isNotEmpty ? customer.name[0].toUpperCase() : '?',
+                            style: const TextStyle(fontWeight: FontWeight.bold),
+                          ),
                         ),
-                      ).then((_) => _loadCustomers()),
+                        title: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                customer.name,
+                                style: const TextStyle(fontWeight: FontWeight.w600),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            if (customer.tag != null && customer.tag!.trim().isNotEmpty) ...[
+                              const SizedBox(width: 8),
+                              StatusPill(label: customer.tag!.trim(), color: theme.colorScheme.primary),
+                            ],
+                          ],
+                        ),
+                        subtitle: Text(
+                          [
+                            if (customer.phone != null && customer.phone!.isNotEmpty) customer.phone!,
+                            if (customer.address != null && customer.address!.isNotEmpty) customer.address!,
+                          ].join(' · ').isEmpty
+                              ? 'Tap to view bikes & history'
+                              : [
+                                  if (customer.phone != null && customer.phone!.isNotEmpty) customer.phone!,
+                                  if (customer.address != null && customer.address!.isNotEmpty) customer.address!,
+                                ].join(' · '),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => CustomerDetailScreen(customerId: customer.id),
+                          ),
+                        ),
+                      ),
                     );
                   },
-                ),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

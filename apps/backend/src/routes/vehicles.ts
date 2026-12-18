@@ -115,6 +115,7 @@ vehiclesRoute.delete('/:id', requireClerkWrite, async (c) => {
   const db = getDb(c.env);
   const existing = await db.select({ id: customerVehicles.id }).from(customerVehicles).where(eq(customerVehicles.id, id)).get();
   if (!existing) return c.json({ error: 'not found' }, 404);
-  await db.update(customerVehicles).set({ deletedAt: new Date() }).where(eq(customerVehicles.id, id));
+  const now = new Date();
+  await db.update(customerVehicles).set({ deletedAt: now, updatedAt: now }).where(eq(customerVehicles.id, id));
   return c.json({ ok: true });
 });

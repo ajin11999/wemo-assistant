@@ -23,13 +23,22 @@ import {
   IconTrash,
 } from '@tabler/icons-react';
 import { api } from './api';
+import { formatMachineLabel } from './components/UiHelpers';
 import { fileToDataUrl } from './ingest-helpers';
 import { notifyError, notifySuccess } from './notify';
-import type { ExtractedColorPage } from './types';
+import type { ExtractedColorPage, Machine } from './types';
 
 type Busy = 'idle' | 'extracting' | 'committing';
 
-export function ColorIngestView({ machineId, onCommitted }: { machineId: string; onCommitted: () => void }) {
+export function ColorIngestView({
+  machineId,
+  machine,
+  onCommitted,
+}: {
+  machineId: string;
+  machine?: Machine;
+  onCommitted: () => void;
+}) {
   const [imgDataUrl, setImgDataUrl] = useState('');
   const [draft, setDraft] = useState<ExtractedColorPage | null>(null);
   const [busy, setBusy] = useState<Busy>('idle');
@@ -60,7 +69,7 @@ export function ColorIngestView({ machineId, onCommitted }: { machineId: string;
       const { extracted } = await api.ingestColorPage(b64, mediaType);
       setDraft(extracted);
     } catch (e) {
-      setErr(String(e));
+      setErr(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy('idle');
     }
@@ -75,14 +84,15 @@ export function ColorIngestView({ machineId, onCommitted }: { machineId: string;
       notifySuccess(
         `Committed ${draft.colors.length} colors · ${draft.items.length} parts`,
         `${summary.colorsCreated} colors + ${summary.variantsCreated} color variants created ` +
-          `(${summary.colorsReused} colors reused, ${summary.variantsSkipped} variants skipped).`,
+          `(${summary.colorsReused} reused, ${summary.variantsSkipped} skipped).`,
       );
       setDraft(null);
       setImgDataUrl('');
       onCommitted();
     } catch (e) {
-      setErr(String(e));
-      notifyError('Commit failed', String(e));
+      const msg = e instanceof Error ? e.message : String(e);
+      setErr(msg);
+      notifyError('Commit failed', msg);
     } finally {
       setBusy('idle');
     }
@@ -104,7 +114,6 @@ export function ColorIngestView({ machineId, onCommitted }: { machineId: string;
     items[i] = { ...items[i], [field]: v === '' && (field === 'blockCode' || field === 'refNo') ? null : v };
     setDraft({ ...draft, items });
   }
-  // Empty cell removes the variant (part not offered in that color); a suffix upserts it.
   function setSuffix(i: number, colorCode: string, v: string) {
     if (!draft) return;
     const items = draft.items.slice();
@@ -118,11 +127,13 @@ export function ColorIngestView({ machineId, onCommitted }: { machineId: string;
     setDraft({ ...draft, items: draft.items.filter((_, k) => k !== i) });
   }
 
+  const targetLabel = machine ? formatMachineLabel(machine) : 'selected machine';
+
   return (
-    <Stack>
+    <Stack gap="md">
       <Card withBorder>
         <Stack gap="sm">
-          <Title order={5}>1 · Color-index page image</Title>
+          <Title order={5}>Step 1 · Color-index page image</Title>
           {!imgDataUrl ? (
             <FileButton onChange={onFile} accept="image/*">
               {(props) => (
@@ -152,7 +163,7 @@ export function ColorIngestView({ machineId, onCommitted }: { machineId: string;
                     </ThemeIcon>
                     <Text fw={500}>Drop a color-index page image here, or click to choose</Text>
                     <Text size="xs" c="dimmed">
-                      A color-suffix table page (base numbers × color columns), PNG/JPG
+                      A color-suffix table page (base numbers × color columns), PNG or JPG
                     </Text>
                   </Stack>
                 </Paper>
@@ -172,11 +183,11 @@ export function ColorIngestView({ machineId, onCommitted }: { machineId: string;
                 <Button
                   size="xs"
                   leftSection={<IconScan size={14} />}
-                  onClick={extract}
+                  onClick={() => void extract()}
                   loading={busy === 'extracting'}
                   disabled={busy !== 'idle' && busy !== 'extracting'}
                 >
-                  Extract
+                  Extract with AI
                 </Button>
               </Group>
             </Stack>
@@ -200,7 +211,7 @@ export function ColorIngestView({ machineId, onCommitted }: { machineId: string;
         <>
           <Card withBorder>
             <Stack gap="sm">
-              <Title order={5}>2 · Colors</Title>
+              <Title order={5}>Step 2 · Color legend</Title>
               {draft.colors.length === 0 ? (
                 <Text size="sm" c="dimmed">
                   No color legend detected on this page.
@@ -238,7 +249,7 @@ export function ColorIngestView({ machineId, onCommitted }: { machineId: string;
 
           <Card withBorder>
             <Stack gap="sm">
-              <Title order={5}>3 · Colored parts</Title>
+              <Title order={5}>Step 3 · Colored parts matrix</Title>
               <Text size="xs" c="dimmed">
                 Each cell is the suffix appended to the base number for that color (empty = not offered in that color).
               </Text>
@@ -294,12 +305,18 @@ export function ColorIngestView({ machineId, onCommitted }: { machineId: string;
                   </Table.Tbody>
                 </Table>
               </Table.ScrollContainer>
-              <Group justify="space-between" align="center">
+              <Group justify="space-between" align="center" wrap="wrap">
                 <Text size="sm" c="dimmed">
-                  {draft.items.reduce((n, it) => n + it.variants.length, 0)} color variants across {draft.items.length} parts.
+                  {draft.items.reduce((n, it) => n + it.variants.length, 0)} color variants across {draft.items.length}{' '}
+                  parts.
                 </Text>
-                <Button leftSection={<IconDatabaseImport size={16} />} onClick={commit} loading={busy === 'committing'}>
-                  Commit to catalog
+                <Button
+                  color="green"
+                  leftSection={<IconDatabaseImport size={16} />}
+                  onClick={() => void commit()}
+                  loading={busy === 'committing'}
+                >
+                  Commit to {targetLabel}
                 </Button>
               </Group>
             </Stack>

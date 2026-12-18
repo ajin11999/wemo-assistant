@@ -70,9 +70,22 @@ customersRoute.get('/:id/records', requireClerkRead, async (c) => {
 
 customersRoute.post('/', requireClerkWrite, async (c) => {
   const body = await c.req.json().catch(() => null);
-  if (!body?.name) return c.json({ error: 'name is required' }, 400);
+  const name = typeof body?.name === 'string' ? body.name.trim() : '';
+  if (!name) return c.json({ error: 'name is required' }, 400);
+  const optStr = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : null);
   const db = getDb(c.env);
-  const [row] = await db.insert(customers).values({ name: body.name }).returning();
+  const [row] = await db
+    .insert(customers)
+    .values({
+      name,
+      phone: optStr(body.phone),
+      phoneAlt: optStr(body.phoneAlt),
+      email: optStr(body.email),
+      address: optStr(body.address),
+      notes: optStr(body.notes),
+      tag: optStr(body.tag),
+    })
+    .returning();
   return c.json(row, 201);
 });
 
@@ -83,10 +96,22 @@ customersRoute.put('/:id', requireClerkWrite, async (c) => {
   const db = getDb(c.env);
   const existing = await db.select({ id: customers.id }).from(customers).where(eq(customers.id, id)).get();
   if (!existing) return c.json({ error: 'not found' }, 404);
-  const updateData = { ...body };
-  delete updateData.id;
-  delete updateData.createdAt;
-  delete updateData.deletedAt;
+  const allowedCols = ['name', 'phone', 'phoneAlt', 'email', 'address', 'notes', 'tag'] as const;
+  const updateData: Record<string, unknown> = {};
+  for (const col of allowedCols) {
+    if (col in body) {
+      let val = (body as Record<string, unknown>)[col];
+      if (typeof val === 'string') {
+        val = val.trim();
+        if (val === '' && col !== 'name') val = null;
+      }
+      updateData[col] = val ?? null;
+    }
+  }
+  if ('name' in updateData && (!updateData.name || typeof updateData.name !== 'string')) {
+    return c.json({ error: 'name cannot be empty' }, 400);
+  }
+  updateData.updatedAt = new Date();
   const [row] = await db.update(customers).set(updateData).where(eq(customers.id, id)).returning();
   return c.json(row);
 });
@@ -96,7 +121,8 @@ customersRoute.delete('/:id', requireClerkWrite, async (c) => {
   const db = getDb(c.env);
   const existing = await db.select({ id: customers.id }).from(customers).where(eq(customers.id, id)).get();
   if (!existing) return c.json({ error: 'not found' }, 404);
-  await db.update(customers).set({ deletedAt: new Date() }).where(eq(customers.id, id));
+  const now = new Date();
+  await db.update(customers).set({ deletedAt: now, updatedAt: now }).where(eq(customers.id, id));
   return c.json({ ok: true });
 });
 

@@ -1,27 +1,33 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   ActionIcon,
+  Alert,
   AppShell,
+  Badge,
+  Burger,
+  Button,
   Container,
+  Divider,
   Group,
   MantineProvider,
+  NavLink,
   Select,
   Stack,
-  Tabs,
   Text,
   ThemeIcon,
   Title,
+  Tooltip,
   useMantineColorScheme,
 } from '@mantine/core';
+import { useDisclosure } from '@mantine/hooks';
 import { Notifications } from '@mantine/notifications';
 import {
+  IconAlertTriangle,
   IconArrowsExchange,
+  IconCheck,
   IconEngine,
-  IconFiles,
   IconMapPin,
   IconMoon,
-  IconPalette,
-  IconPhotoScan,
   IconSearch,
   IconSettings,
   IconSparkles,
@@ -29,170 +35,343 @@ import {
   IconUpload,
   IconUsers,
 } from '@tabler/icons-react';
-import { api } from './api';
-import type { Machine } from './types';
+import { api, getToken } from './api';
+import { formatMachineLabel } from './components/UiHelpers';
 import { notifyError } from './notify';
 import { theme } from './theme';
-import { IngestView } from './IngestView';
-import { ColorIngestView } from './ColorIngestView';
-import { BatchIngest } from './BatchIngest';
-import { BlobIngest } from './BlobIngest';
-import { DotEditor } from './DotEditor';
+import type { Machine } from './types';
 import { BrowseView } from './BrowseView';
+import { DotEditor } from './DotEditor';
 import { SubstitutesView } from './SubstitutesView';
+import { ImportHub, type ImportMode } from './ImportHub';
+import { CustomersView } from './CustomersView';
 import { AssistantView } from './AssistantView';
 import { SettingsView } from './SettingsView';
-import { CustomersView } from './CustomersView';
 
-function NeedMachine() {
-  return <Text c="dimmed">Select a machine (top-right), or create one in the Browse tab, to continue.</Text>;
+type Section = 'browse' | 'dots' | 'substitutes' | 'import' | 'customers' | 'assistant' | 'settings';
+
+function readInitialNav(): { section: Section; importMode: ImportMode } {
+  const saved = localStorage.getItem('wemo.tab') || 'browse';
+  if (saved === 'ingest') return { section: 'import', importMode: 'single' };
+  if (saved === 'batch') return { section: 'import', importMode: 'batch' };
+  if (saved === 'blob') return { section: 'import', importMode: 'blob' };
+  if (saved === 'color') return { section: 'import', importMode: 'color' };
+  const valid: Section[] = ['browse', 'dots', 'substitutes', 'import', 'customers', 'assistant', 'settings'];
+  const savedMode = (localStorage.getItem('wemo.importMode') as ImportMode) || 'single';
+  return {
+    section: valid.includes(saved as Section) ? (saved as Section) : 'browse',
+    importMode: ['single', 'batch', 'blob', 'color'].includes(savedMode) ? savedMode : 'single',
+  };
 }
 
 function ColorSchemeToggle() {
   const { colorScheme, toggleColorScheme } = useMantineColorScheme();
   return (
-    <ActionIcon
-      variant="default"
-      size="lg"
-      aria-label="Toggle color scheme"
-      onClick={() => toggleColorScheme()}
-    >
-      {colorScheme === 'dark' ? <IconSun size={18} /> : <IconMoon size={18} />}
-    </ActionIcon>
+    <Tooltip label={colorScheme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}>
+      <ActionIcon
+        variant="default"
+        size="lg"
+        aria-label="Toggle color scheme"
+        onClick={() => toggleColorScheme()}
+      >
+        {colorScheme === 'dark' ? <IconSun size={18} /> : <IconMoon size={18} />}
+      </ActionIcon>
+    </Tooltip>
   );
 }
 
 function Shell() {
+  const initial = readInitialNav();
+  const [navOpened, { toggle: toggleNav, close: closeNav }] = useDisclosure(false);
   const [machines, setMachines] = useState<Machine[]>([]);
   const [machineId, setMachineIdState] = useState(() => localStorage.getItem('wemo.machineId') ?? '');
-  const [tab, setTabState] = useState<string | null>(() => localStorage.getItem('wemo.tab') || 'ingest');
+  const [section, setSectionState] = useState<Section>(initial.section);
+  const [importMode, setImportModeState] = useState<ImportMode>(initial.importMode);
   const [refreshKey, setRefreshKey] = useState(0);
+
+  // Cross-screen deep links (e.g. Browse -> Dot Mapping for a specific assembly)
+  const [focusAssemblyId, setFocusAssemblyId] = useState<string | null>(null);
+  const [focusPartId, setFocusPartId] = useState<string | null>(null);
+
+  // Auth status so users aren't surprised by 401s after filling a form
+  const [authStatus, setAuthStatus] = useState<'checking' | 'ok' | 'unauthenticated'>('checking');
+  const [authVersion, setAuthVersion] = useState(0);
 
   const setMachineId = (id: string) => {
     setMachineIdState(id);
     localStorage.setItem('wemo.machineId', id);
   };
-  const setTab = (t: string | null) => {
-    setTabState(t);
-    if (t) localStorage.setItem('wemo.tab', t);
+
+  const go = (next: Section) => {
+    setSectionState(next);
+    localStorage.setItem('wemo.tab', next);
+    closeNav();
+  };
+
+  const setImportMode = (m: ImportMode) => {
+    setImportModeState(m);
+    localStorage.setItem('wemo.importMode', m);
   };
 
   const refreshMachines = useCallback(async () => {
     try {
       const m = await api.listMachines();
+      m.sort((a, b) => `${a.brand} ${a.model}`.localeCompare(`${b.brand} ${b.model}`));
       setMachines(m);
-      // Keep the persisted selection only if it still exists; otherwise first machine.
       setMachineIdState((cur) => (m.some((x) => x.id === cur) ? cur : m[0]?.id ?? ''));
     } catch (e) {
-      notifyError('Could not load machines', String(e));
+      notifyError('Could not load machines', e instanceof Error ? e.message : String(e));
+    }
+  }, []);
+
+  const checkAuth = useCallback(async () => {
+    if (!getToken().trim()) {
+      setAuthStatus('unauthenticated');
+      return;
+    }
+    try {
+      await api.checkAuth();
+      setAuthStatus('ok');
+    } catch {
+      setAuthStatus('unauthenticated');
     }
   }, []);
 
   useEffect(() => {
     void refreshMachines();
-  }, [refreshMachines]);
+    void checkAuth();
+  }, [refreshMachines, checkAuth]);
+
+  const handleAuthChecked = (ok: boolean) => {
+    setAuthStatus(ok ? 'ok' : 'unauthenticated');
+    setAuthVersion((v) => v + 1);
+  };
 
   const bump = () => setRefreshKey((v) => v + 1);
+  const activeMachine = machines.find((m) => m.id === machineId);
 
   return (
-    <AppShell header={{ height: 56 }} padding="md">
+    <AppShell
+      header={{ height: 60 }}
+      navbar={{ width: 244, breakpoint: 'sm', collapsed: { mobile: !navOpened } }}
+      padding="md"
+    >
       <AppShell.Header>
-        <Group justify="space-between" align="center" h="100%" px="md">
-          <Group gap="xs">
+        <Group justify="space-between" align="center" h="100%" px="md" wrap="nowrap">
+          <Group gap="xs" wrap="nowrap">
+            <Burger opened={navOpened} onClick={toggleNav} hiddenFrom="sm" size="sm" aria-label="Toggle navigation" />
             <ThemeIcon size="md" radius="md" variant="filled">
               <IconEngine size={18} />
             </ThemeIcon>
-            <Title order={4}>wemo · admin</Title>
+            <Title order={4} style={{ whiteSpace: 'nowrap' }}>
+              wemo · admin
+            </Title>
           </Group>
-          <Group gap="sm">
+
+          <Group gap="xs" wrap="nowrap">
             <Select
-              placeholder="Select machine"
-              data={machines.map((m) => ({ value: m.id, label: `${m.brand} ${m.model}` }))}
+              aria-label="Active machine"
+              placeholder="Select machine…"
+              data={machines.map((m) => ({ value: m.id, label: formatMachineLabel(m) }))}
               value={machineId || null}
               onChange={(v) => setMachineId(v ?? '')}
               searchable
-              w={280}
+              w={{ base: 170, sm: 260, md: 300 }}
               nothingFoundMessage="No machines — create one in Browse"
             />
+
+            <Tooltip
+              label={
+                authStatus === 'ok'
+                  ? 'Admin token verified — writes enabled'
+                  : 'Admin token missing or invalid — click to open Settings'
+              }
+            >
+              <Badge
+                visibleFrom="md"
+                variant="light"
+                color={authStatus === 'ok' ? 'green' : authStatus === 'checking' ? 'gray' : 'orange'}
+                leftSection={authStatus === 'ok' ? <IconCheck size={12} /> : <IconAlertTriangle size={12} />}
+                style={{ cursor: 'pointer' }}
+                onClick={() => go('settings')}
+              >
+                {authStatus === 'ok' ? 'Connected' : authStatus === 'checking' ? 'Checking…' : 'Sign in'}
+              </Badge>
+            </Tooltip>
+
             <ColorSchemeToggle />
           </Group>
         </Group>
       </AppShell.Header>
 
-      <AppShell.Main>
-        <Container size="lg">
-          <Stack gap="md">
-            <Tabs value={tab} onChange={setTab} keepMounted={false}>
-              <Tabs.List>
-                <Tabs.Tab value="ingest" leftSection={<IconPhotoScan size={16} />}>
-                  Ingest page
-                </Tabs.Tab>
-                <Tabs.Tab value="batch" leftSection={<IconFiles size={16} />}>
-                  Batch (PDF)
-                </Tabs.Tab>
-                <Tabs.Tab value="blob" leftSection={<IconUpload size={16} />}>
-                  Blob file
-                </Tabs.Tab>
-                <Tabs.Tab value="color" leftSection={<IconPalette size={16} />}>
-                  Color index
-                </Tabs.Tab>
-                <Tabs.Tab value="dots" leftSection={<IconMapPin size={16} />}>
-                  Dot mapping
-                </Tabs.Tab>
-                <Tabs.Tab value="browse" leftSection={<IconSearch size={16} />}>
-                  Browse
-                </Tabs.Tab>
-                <Tabs.Tab value="substitutes" leftSection={<IconArrowsExchange size={16} />}>
-                  Substitutes
-                </Tabs.Tab>
-                <Tabs.Tab value="assistant" leftSection={<IconSparkles size={16} />}>
-                  Assistant
-                </Tabs.Tab>
-                <Tabs.Tab value="customers" leftSection={<IconUsers size={16} />}>
-                  CRM
-                </Tabs.Tab>
-                <Tabs.Tab value="settings" leftSection={<IconSettings size={16} />}>
-                  Settings
-                </Tabs.Tab>
-              </Tabs.List>
+      <AppShell.Navbar p="sm">
+        <Stack gap={4} h="100%" justify="space-between">
+          <Stack gap={4}>
+            <Text size="xs" fw={700} c="dimmed" tt="uppercase" px="xs" pt={4}>
+              Catalog
+            </Text>
+            <NavLink
+              label="Browse & Search"
+              description="Machines, diagrams, parts"
+              leftSection={<IconSearch size={18} />}
+              active={section === 'browse'}
+              onClick={() => go('browse')}
+            />
+            <NavLink
+              label="Dot Mapping"
+              description="Place diagram callouts"
+              leftSection={<IconMapPin size={18} />}
+              active={section === 'dots'}
+              onClick={() => go('dots')}
+            />
+            <NavLink
+              label="Substitutes"
+              description="Interchange & current part"
+              leftSection={<IconArrowsExchange size={18} />}
+              active={section === 'substitutes'}
+              onClick={() => go('substitutes')}
+            />
+            <NavLink
+              label="Import Catalog"
+              description="Page, PDF, Blob, Colors"
+              leftSection={<IconUpload size={18} />}
+              active={section === 'import'}
+              onClick={() => go('import')}
+            />
 
-              <Tabs.Panel value="ingest" pt="md">
-                {machineId ? <IngestView machineId={machineId} onCommitted={bump} /> : <NeedMachine />}
-              </Tabs.Panel>
-              <Tabs.Panel value="batch" pt="md">
-                {machineId ? <BatchIngest machineId={machineId} onCommitted={bump} /> : <NeedMachine />}
-              </Tabs.Panel>
-              <Tabs.Panel value="blob" pt="md">
-                {machineId ? <BlobIngest machineId={machineId} onCommitted={bump} /> : <NeedMachine />}
-              </Tabs.Panel>
-              <Tabs.Panel value="color" pt="md">
-                {machineId ? <ColorIngestView machineId={machineId} onCommitted={bump} /> : <NeedMachine />}
-              </Tabs.Panel>
-              <Tabs.Panel value="dots" pt="md">
-                {machineId ? <DotEditor machineId={machineId} refreshKey={refreshKey} /> : <NeedMachine />}
-              </Tabs.Panel>
-              <Tabs.Panel value="browse" pt="md">
-                <BrowseView
-                  machineId={machineId}
-                  machine={machines.find((m) => m.id === machineId)}
-                  refreshKey={refreshKey}
-                  onMachinesChanged={refreshMachines}
-                  onGoToIngest={() => setTab('ingest')}
-                />
-              </Tabs.Panel>
-              <Tabs.Panel value="substitutes" pt="md">
-                <SubstitutesView />
-              </Tabs.Panel>
-              <Tabs.Panel value="assistant" pt="md" keepMounted>
-                <AssistantView />
-              </Tabs.Panel>
-              <Tabs.Panel value="customers" pt="md">
-                <CustomersView />
-              </Tabs.Panel>
-              <Tabs.Panel value="settings" pt="md">
-                <SettingsView />
-              </Tabs.Panel>
-            </Tabs>
+            <Divider my="xs" />
+
+            <Text size="xs" fw={700} c="dimmed" tt="uppercase" px="xs">
+              Workshop CRM
+            </Text>
+            <NavLink
+              label="Customers & Service"
+              description="Bikes, records, warranties"
+              leftSection={<IconUsers size={18} />}
+              active={section === 'customers'}
+              onClick={() => go('customers')}
+            />
+
+            <Divider my="xs" />
+
+            <Text size="xs" fw={700} c="dimmed" tt="uppercase" px="xs">
+              Tools
+            </Text>
+            <NavLink
+              label="AI Assistant"
+              description="Draft & approve fixes"
+              leftSection={<IconSparkles size={18} />}
+              active={section === 'assistant'}
+              onClick={() => go('assistant')}
+            />
+            <NavLink
+              label="Settings"
+              description="Token, AI keys, backup"
+              leftSection={<IconSettings size={18} />}
+              rightSection={
+                authStatus === 'unauthenticated' ? (
+                  <Badge size="xs" color="orange" variant="filled">
+                    !
+                  </Badge>
+                ) : undefined
+              }
+              active={section === 'settings'}
+              onClick={() => go('settings')}
+            />
+          </Stack>
+
+          <Text size="xs" c="dimmed" px="xs" py={4}>
+            {machines.length} machine{machines.length === 1 ? '' : 's'} in catalog
+          </Text>
+        </Stack>
+      </AppShell.Navbar>
+
+      <AppShell.Main>
+        <Container size="xl" px={{ base: 0, sm: 'xs' }}>
+          <Stack gap="md">
+            {authStatus === 'unauthenticated' && section !== 'settings' && (
+              <Alert
+                color="orange"
+                variant="light"
+                icon={<IconAlertTriangle size={18} />}
+                title="Admin token not verified"
+              >
+                <Group justify="space-between" align="center" wrap="wrap" gap="sm">
+                  <Text size="sm">
+                    You can browse the catalog, but saving changes, importing pages, or viewing CRM requires your Admin
+                    Token.
+                  </Text>
+                  <Button size="xs" onClick={() => go('settings')}>
+                    Open Settings
+                  </Button>
+                </Group>
+              </Alert>
+            )}
+
+            {section === 'browse' && (
+              <BrowseView
+                machineId={machineId}
+                machine={activeMachine}
+                refreshKey={refreshKey}
+                onMachinesChanged={refreshMachines}
+                onGoToImport={(m) => {
+                  if (m) setImportMode(m);
+                  go('import');
+                }}
+                onEditDots={(assemblyId) => {
+                  setFocusAssemblyId(assemblyId);
+                  go('dots');
+                }}
+                onManageSubstitutes={(partId) => {
+                  setFocusPartId(partId);
+                  go('substitutes');
+                }}
+              />
+            )}
+
+            {section === 'dots' && (
+              <DotEditor
+                machineId={machineId}
+                machine={activeMachine}
+                refreshKey={refreshKey}
+                initialAssemblyId={focusAssemblyId}
+                onConsumedInitial={() => setFocusAssemblyId(null)}
+                onGoToBrowse={() => go('browse')}
+              />
+            )}
+
+            {section === 'substitutes' && (
+              <SubstitutesView
+                initialPartId={focusPartId}
+                onConsumedInitial={() => setFocusPartId(null)}
+              />
+            )}
+
+            {section === 'import' && (
+              <ImportHub
+                machineId={machineId}
+                machine={activeMachine}
+                mode={importMode}
+                onModeChange={setImportMode}
+                onCommitted={bump}
+                onGoToBrowse={() => go('browse')}
+              />
+            )}
+
+            {section === 'customers' && <CustomersView />}
+
+            {/* Keep Assistant mounted in CSS so chat history and pending proposals survive switching pages */}
+            <div style={{ display: section === 'assistant' ? 'block' : 'none' }}>
+              <AssistantView />
+            </div>
+
+            {section === 'settings' && (
+              <SettingsView
+                authStatus={authStatus}
+                authVersion={authVersion}
+                onAuthChecked={handleAuthChecked}
+              />
+            )}
           </Stack>
         </Container>
       </AppShell.Main>

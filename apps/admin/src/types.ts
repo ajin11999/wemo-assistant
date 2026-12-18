@@ -40,7 +40,30 @@ export type ExtractedColorPage = {
   }[];
 };
 
-export type Machine = { id: string; brand: string; model: string; typeCode?: string | null };
+export type Machine = {
+  id: string;
+  brand: string;
+  model: string;
+  typeCode?: string | null;
+  kCode?: string | null;
+  market?: string | null;
+  engineSeries?: string | null;
+  frameSeries?: string | null;
+  yearFrom?: number | null;
+  yearTo?: number | null;
+  catalogEdition?: string | null;
+  catalogDate?: string | null;
+  notes?: string | null;
+};
+
+export type MachinePatch = Partial<Omit<Machine, 'id'>>;
+
+export type MachineColor = {
+  id: string;
+  machineId: string;
+  code: string;
+  name: string;
+};
 
 export type SearchResult = { partId: string; name: string; primaryNumber: string | null };
 
@@ -69,14 +92,6 @@ export type CommitSummary = {
   assembliesReplaced: number;
 };
 
-// --- Ingest blob (multi-PDF single-file package, single machine) ---
-// Produced offline by a subscription model from one machine's catalog PDFs
-// (see docs/blob-ingest.md) and staged in the admin UI before committing.
-// Dots stay in FULL-PAGE coords (same convention as ExtractedItem.dots); the
-// importer transforms them into crop space via `extracted.diagram`, exactly
-// like ingest-helpers.autoMap. Identity of a page is (source, pageNo);
-// `seq` is the global commit order across all source PDFs.
-
 export const BLOB_VERSION = 1;
 
 export type BlobMachineHint = { brand?: string | null; model?: string | null; typeCode?: string | null };
@@ -88,8 +103,6 @@ export type BlobAssemblyPage = {
   type: 'assembly';
   groupType: 'engine' | 'frame';
   extracted: ExtractedPage;
-  // Cropped diagram image (what lands in R2). Omitted on table-only
-  // continuation pages (merge-only, no diagram).
   diagramCropBase64?: string | null;
   mediaType?: string | null;
   width?: number | null;
@@ -157,13 +170,27 @@ export type Resolution = {
 export type FullItem = {
   id: string;
   refNo: string;
+  basePartId?: string | null;
   description?: string | null;
-  part: { nameRaw: string } | null;
+  part: { id?: string; nameRaw: string; nameNormalized?: string | null } | null;
   resolutions: Resolution[];
   dots: EditorDot[];
 };
 
-export type FullAssembly = { assembly: Assembly; items: FullItem[] };
+export type ServiceItem = {
+  id: string;
+  assemblyId: string;
+  refNo?: string | null;
+  name: string;
+  frtHours?: number | null;
+  note?: string | null;
+};
+
+export type FullAssembly = {
+  assembly: Assembly;
+  items: FullItem[];
+  serviceItems?: ServiceItem[];
+};
 
 export type Applicability = {
   number: string | null;
@@ -189,7 +216,7 @@ export type SubstituteLink = {
   name: string;
   primaryNumber: string | null;
   note: string | null;
-  isCurrent: boolean; // this substitute is the current replacement; the rest are obsolete
+  isCurrent: boolean;
 };
 
 export type PartFull = {
@@ -198,9 +225,17 @@ export type PartFull = {
   nameNormalized?: string | null;
   category?: string | null;
   notes?: string | null;
-  isCurrentReplacement: boolean; // this part is the current replacement in its substitute cluster
+  isCurrentReplacement: boolean;
   numbers: { value: string; kind: string; brand?: string | null; note?: string | null; isPrimary: boolean }[];
-  colorVariants: { id: string; colorId: string; suffixCode?: string | null; fullNumber?: string | null }[];
+  colorVariants: {
+    id: string;
+    colorId: string;
+    suffixCode?: string | null;
+    fullNumber?: string | null;
+    colorCode?: string | null;
+    colorName?: string | null;
+  }[];
+  aliases?: { id: string; term: string; lang?: string | null }[];
   placements: Placement[];
   substitutes: SubstituteLink[];
 };
@@ -318,6 +353,11 @@ export type BrandStats = {
 export type ExpiringWarrantyItem = MaintenanceItem & {
   daysUntilExpiry: number;
   expiryDate: string;
+  customerId?: string | null;
+  customerName?: string | null;
+  customerPhone?: string | null;
+  recordDescription?: string | null;
+  recordDate?: number | string | null;
 };
 
 export type WarrantyExpiryResponse = {
@@ -326,26 +366,12 @@ export type WarrantyExpiryResponse = {
   count: number;
 };
 
-export type CustomerWithVehicles = Customer & {
-  vehicles: CustomerVehicle[];
-  records: MaintenanceRecord[];
-};
-
-export type VehicleWithCustomer = CustomerVehicle & {
-  customer: Customer;
-  machineBrand?: string;
-  machineModel?: string;
-  colorName?: string;
-  records: MaintenanceRecord[];
-};
-
 export type RecordWithItems = MaintenanceRecord & {
   items: MaintenanceItem[];
   customer?: Customer;
   vehicle?: CustomerVehicle;
 };
 
-/** Flat joined type returned by GET /vehicles (list all) */
 export type VehicleListRow = CustomerVehicle & {
   customerName: string;
   machineBrand: string;

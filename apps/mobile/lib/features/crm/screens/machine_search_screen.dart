@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/widgets/ui_kit.dart';
 import '../../browse/data/catalog_repository.dart';
 import '../../browse/models.dart';
 
-/// Screen for searching and selecting a machine.
+/// Picker screen for searching and selecting a motorcycle from the catalog.
 class MachineSearchScreen extends StatefulWidget {
   const MachineSearchScreen({super.key});
 
@@ -15,16 +16,6 @@ class MachineSearchScreen extends StatefulWidget {
 class _MachineSearchScreenState extends State<MachineSearchScreen> {
   final TextEditingController _searchController = TextEditingController();
   String _query = '';
-
-  @override
-  void initState() {
-    super.initState();
-    _searchController.addListener(() {
-      setState(() {
-        _query = _searchController.text.toLowerCase();
-      });
-    });
-  }
 
   @override
   void dispose() {
@@ -41,64 +32,80 @@ class _MachineSearchScreenState extends State<MachineSearchScreen> {
   @override
   Widget build(BuildContext context) {
     final repo = context.read<CatalogRepository>();
-    
+    final theme = Theme.of(context);
+
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Select Machine'),
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(56),
-          child: Padding(
-            padding: const EdgeInsets.all(8),
+      appBar: AppBar(title: const Text('Select Motorcycle')),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
             child: TextField(
               controller: _searchController,
+              onChanged: (v) => setState(() => _query = v),
               decoration: InputDecoration(
-                hintText: 'Search machines...',
+                isDense: true,
+                hintText: 'Search motorcycles (e.g. PCX, BeAT, Vario)…',
                 prefixIcon: const Icon(Icons.search),
-                border: const OutlineInputBorder(),
                 suffixIcon: _query.isEmpty
                     ? null
                     : IconButton(
                         icon: const Icon(Icons.clear),
                         onPressed: () {
                           _searchController.clear();
+                          setState(() => _query = '');
                         },
                       ),
               ),
             ),
           ),
-        ),
-      ),
-      body: StreamBuilder<List<MachineListItem>>(
-        stream: repo.watchMachines(),
-        builder: (context, snapshot) {
-          if (!snapshot.hasData) {
-            return const Center(child: CircularProgressIndicator());
-          }
-
-          final machines = snapshot.data!;
-          if (machines.isEmpty) {
-            return const Center(child: Text('No machines available'));
-          }
-
-          final filtered = machines.where((m) => _matches(m, _query)).toList();
-
-          if (filtered.isEmpty) {
-            return const Center(child: Text('No matching machines found'));
-          }
-
-          return ListView.builder(
-            itemCount: filtered.length,
-            itemBuilder: (context, index) {
-              final m = filtered[index];
-              return ListTile(
-                leading: const CircleAvatar(child: Icon(Icons.two_wheeler)),
-                title: Text(m.label),
-                subtitle: Text(m.yearLabel ?? ''),
-                onTap: () => Navigator.pop(context, m.id),
-              );
-            },
-          );
-        },
+          Expanded(
+            child: StreamBuilder<List<MachineListItem>>(
+              stream: repo.watchMachines(),
+              builder: (context, snapshot) {
+                if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
+                final machines = snapshot.data!;
+                if (machines.isEmpty) {
+                  return const EmptyView(
+                    icon: Icons.two_wheeler_outlined,
+                    title: 'No motorcycles in catalog',
+                    subtitle: 'Open Sync to pull your catalog first.',
+                  );
+                }
+                final q = _query.trim().toLowerCase();
+                final filtered = machines.where((m) => _matches(m, q)).toList();
+                if (filtered.isEmpty) {
+                  return EmptyView(
+                    icon: Icons.search_off,
+                    title: 'No matching motorcycles',
+                    subtitle: 'No machines match “${_query.trim()}”.',
+                  );
+                }
+                return ListView.separated(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                  itemCount: filtered.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 6),
+                  itemBuilder: (context, index) {
+                    final m = filtered[index];
+                    return Card(
+                      clipBehavior: Clip.antiAlias,
+                      child: ListTile(
+                        leading: CircleAvatar(
+                          backgroundColor: theme.colorScheme.primaryContainer,
+                          foregroundColor: theme.colorScheme.onPrimaryContainer,
+                          child: const Icon(Icons.two_wheeler),
+                        ),
+                        title: Text(m.label, style: const TextStyle(fontWeight: FontWeight.w600)),
+                        subtitle: m.yearLabel != null ? Text(m.yearLabel!) : null,
+                        onTap: () => Navigator.pop(context, m.id),
+                      ),
+                    );
+                  },
+                );
+              },
+            ),
+          ),
+        ],
       ),
     );
   }
