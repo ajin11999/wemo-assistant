@@ -6,17 +6,21 @@ import {
   Badge,
   Burger,
   Button,
+  Combobox,
   Container,
   Divider,
   Group,
+  Input,
+  InputBase,
   MantineProvider,
   NavLink,
-  Select,
+  ScrollArea,
   Stack,
   Text,
   ThemeIcon,
   Title,
   Tooltip,
+  useCombobox,
   useMantineColorScheme,
 } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
@@ -62,6 +66,113 @@ function readInitialNav(): { section: Section; importMode: ImportMode } {
     section: valid.includes(saved as Section) ? (saved as Section) : 'browse',
     importMode: ['single', 'batch', 'blob', 'color'].includes(savedMode) ? savedMode : 'single',
   };
+}
+
+function MachinePicker({
+  machines,
+  value,
+  onChange,
+}: {
+  machines: Machine[];
+  value: string;
+  onChange: (id: string) => void;
+}) {
+  const [search, setSearch] = useState('');
+  const combobox = useCombobox({
+    onDropdownClose: () => {
+      combobox.resetSelectedOption();
+      setSearch('');
+    },
+  });
+
+  const active = machines.find((m) => m.id === value);
+  const query = search.trim().toLowerCase();
+  const filtered = query
+    ? machines.filter((m) => formatMachineLabel(m).toLowerCase().includes(query))
+    : machines;
+
+  return (
+    <Combobox
+      store={combobox}
+      keepMounted={false}
+      withinPortal
+      onOptionSubmit={(val) => {
+        onChange(val);
+        combobox.closeDropdown();
+      }}
+    >
+      <Combobox.Target targetType="button" withExpandedAttribute>
+        <InputBase
+          component="button"
+          type="button"
+          pointer
+          aria-label="Active machine"
+          rightSection={<Combobox.Chevron />}
+          rightSectionPointerEvents="none"
+          onClick={() => combobox.toggleDropdown()}
+          w={{ base: 170, sm: 260, md: 300 }}
+          styles={{ input: { overflow: 'hidden', textAlign: 'left' } }}
+        >
+          {active ? (
+            <Text size="sm" truncate="end" component="span" style={{ display: 'block' }}>
+              {formatMachineLabel(active)}
+            </Text>
+          ) : (
+            <Input.Placeholder>Select machine…</Input.Placeholder>
+          )}
+        </InputBase>
+      </Combobox.Target>
+
+      <Combobox.Dropdown>
+        {machines.length > 0 && (
+          <Combobox.Search
+            type="search"
+            aria-label="Filter machines"
+            name="wemo-machine-filter"
+            autoComplete="off"
+            spellCheck={false}
+            autoCorrect="off"
+            autoCapitalize="off"
+            data-1p-ignore="true"
+            data-lpignore="true"
+            data-bwignore="true"
+            data-form-type="other"
+            leftSection={<IconSearch size={14} />}
+            value={search}
+            onChange={(e) => {
+              setSearch(e.currentTarget.value);
+              combobox.resetSelectedOption();
+            }}
+            placeholder="Filter machines…"
+          />
+        )}
+        <Combobox.Options>
+          <ScrollArea.Autosize mah={280} type="scroll">
+            {filtered.length > 0 ? (
+              filtered.map((m) => {
+                const label = formatMachineLabel(m);
+                const selected = m.id === value;
+                return (
+                  <Combobox.Option key={m.id} value={m.id} active={selected}>
+                    <Group gap="xs" justify="space-between" wrap="nowrap">
+                      <Text size="sm" truncate="end">
+                        {label}
+                      </Text>
+                      {selected && <IconCheck size={14} style={{ flexShrink: 0 }} />}
+                    </Group>
+                  </Combobox.Option>
+                );
+              })
+            ) : (
+              <Combobox.Empty>
+                {machines.length === 0 ? 'No machines — create one in Browse' : 'No matching machines'}
+              </Combobox.Empty>
+            )}
+          </ScrollArea.Autosize>
+        </Combobox.Options>
+      </Combobox.Dropdown>
+    </Combobox>
+  );
 }
 
 function ColorSchemeToggle() {
@@ -169,16 +280,7 @@ function Shell() {
           </Group>
 
           <Group gap="xs" wrap="nowrap">
-            <Select
-              aria-label="Active machine"
-              placeholder="Select machine…"
-              data={machines.map((m) => ({ value: m.id, label: formatMachineLabel(m) }))}
-              value={machineId || null}
-              onChange={(v) => setMachineId(v ?? '')}
-              searchable
-              w={{ base: 170, sm: 260, md: 300 }}
-              nothingFoundMessage="No machines — create one in Browse"
-            />
+            <MachinePicker machines={machines} value={machineId} onChange={setMachineId} />
 
             <Tooltip
               label={

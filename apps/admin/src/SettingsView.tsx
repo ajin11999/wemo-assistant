@@ -254,54 +254,78 @@ function AiProviderCard({ authVersion }: { authVersion: number }) {
             Loading AI settings…
           </Text>
         ) : (
-          <>
-            <Select
-              label="Chat provider (clerk &amp; admin assistant)"
-              data={Object.entries(PROVIDER_LABELS).map(([value, label]) => ({ value, label }))}
-              value={ai.chatProvider in PROVIDER_LABELS ? ai.chatProvider : 'auto'}
-              onChange={(v) => setAi({ ...ai, chatProvider: v ?? 'auto' })}
-              allowDeselect={false}
-            />
-            <PasswordInput
-              label="Anthropic API key"
-              description="Used for PDF/image catalog extraction, and for chat when provider is Anthropic or Auto. Leave empty to fall back to the server secret."
-              value={ai.anthropicKey}
-              onChange={(e) => setAi({ ...ai, anthropicKey: e.currentTarget.value })}
-            />
-            <PasswordInput
-              label="DeepSeek API key"
-              description="Optional — used for chat when provider is DeepSeek or Auto."
-              value={ai.deepseekKey}
-              onChange={(e) => setAi({ ...ai, deepseekKey: e.currentTarget.value })}
-            />
-            <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm">
-              <TextInput
-                label="Chat model override"
-                description="Optional — leave blank for default."
-                placeholder="e.g. deepseek-chat"
-                value={ai.chatModel}
-                onChange={(e) => setAi({ ...ai, chatModel: e.currentTarget.value })}
+          <form
+            autoComplete="off"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!visionModelInvalid) void save();
+            }}
+          >
+            <Stack gap="sm">
+              <Select
+                label="Chat provider (clerk &amp; admin assistant)"
+                data={Object.entries(PROVIDER_LABELS).map(([value, label]) => ({ value, label }))}
+                value={ai.chatProvider in PROVIDER_LABELS ? ai.chatProvider : 'auto'}
+                onChange={(v) => setAi({ ...ai, chatProvider: v ?? 'auto' })}
+                allowDeselect={false}
               />
-              <TextInput
-                label="Extraction model (Anthropic)"
-                description="Must be a claude-* model; blank = default."
-                placeholder="default: claude-opus-4-8"
-                value={ai.visionModel}
-                onChange={(e) => setAi({ ...ai, visionModel: e.currentTarget.value })}
-                error={visionModelInvalid ? 'Must start with "claude" — extraction only runs on Anthropic' : undefined}
+              <PasswordInput
+                label="Anthropic API key"
+                description="Used for PDF/image catalog extraction, and for chat when provider is Anthropic or Auto. Leave empty to fall back to the server secret."
+                name="wemo-anthropic-api-key"
+                autoComplete="new-password"
+                spellCheck={false}
+                data-1p-ignore="true"
+                data-lpignore="true"
+                data-bwignore="true"
+                data-form-type="other"
+                value={ai.anthropicKey}
+                onChange={(e) => setAi({ ...ai, anthropicKey: e.currentTarget.value })}
               />
-            </SimpleGrid>
-            <Group justify="flex-end">
-              <Button
-                leftSection={<IconDeviceFloppy size={16} />}
-                onClick={save}
-                loading={saving}
-                disabled={visionModelInvalid}
-              >
-                Save AI settings
-              </Button>
-            </Group>
-          </>
+              <PasswordInput
+                label="DeepSeek API key"
+                description="Optional — used for chat when provider is DeepSeek or Auto."
+                name="wemo-deepseek-api-key"
+                autoComplete="new-password"
+                spellCheck={false}
+                data-1p-ignore="true"
+                data-lpignore="true"
+                data-bwignore="true"
+                data-form-type="other"
+                value={ai.deepseekKey}
+                onChange={(e) => setAi({ ...ai, deepseekKey: e.currentTarget.value })}
+              />
+              <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm">
+                <TextInput
+                  label="Chat model override"
+                  description="Optional — leave blank for default."
+                  placeholder="e.g. deepseek-chat"
+                  autoComplete="off"
+                  value={ai.chatModel}
+                  onChange={(e) => setAi({ ...ai, chatModel: e.currentTarget.value })}
+                />
+                <TextInput
+                  label="Extraction model (Anthropic)"
+                  description="Must be a claude-* model; blank = default."
+                  placeholder="default: claude-opus-4-8"
+                  autoComplete="off"
+                  value={ai.visionModel}
+                  onChange={(e) => setAi({ ...ai, visionModel: e.currentTarget.value })}
+                  error={visionModelInvalid ? 'Must start with "claude" — extraction only runs on Anthropic' : undefined}
+                />
+              </SimpleGrid>
+              <Group justify="flex-end">
+                <Button
+                  type="submit"
+                  leftSection={<IconDeviceFloppy size={16} />}
+                  loading={saving}
+                  disabled={visionModelInvalid}
+                >
+                  Save AI settings
+                </Button>
+              </Group>
+            </Stack>
+          </form>
         )}
       </Stack>
     </Card>
@@ -371,31 +395,45 @@ export function SettingsView({
             )}
           </Group>
 
-          <PasswordInput
-            label="Admin bearer token"
-            description="Stored only in this browser. Local dev default: dev-admin-key"
-            placeholder="Paste your ADMIN_TOKEN"
-            value={token}
-            onChange={(e) => setTok(e.currentTarget.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') void saveAndVerify();
+          <form
+            autoComplete="off"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void saveAndVerify();
             }}
-          />
+          >
+            <Stack gap="sm">
+              <PasswordInput
+                label="Admin bearer token"
+                description="Stored only in this browser. Local dev default: dev-admin-key"
+                placeholder="Paste your ADMIN_TOKEN"
+                name="wemo-admin-token"
+                autoComplete="new-password"
+                spellCheck={false}
+                data-1p-ignore="true"
+                data-lpignore="true"
+                data-bwignore="true"
+                data-form-type="other"
+                value={token}
+                onChange={(e) => setTok(e.currentTarget.value)}
+              />
 
-          <Group>
-            <Button
-              leftSection={<IconPlugConnected size={16} />}
-              loading={testing}
-              onClick={() => void saveAndVerify()}
-            >
-              Save &amp; Verify Connection
-            </Button>
-            {token && (
-              <Button variant="subtle" color="gray" onClick={clearToken} disabled={testing}>
-                Clear token
-              </Button>
-            )}
-          </Group>
+              <Group>
+                <Button
+                  type="submit"
+                  leftSection={<IconPlugConnected size={16} />}
+                  loading={testing}
+                >
+                  Save &amp; Verify Connection
+                </Button>
+                {token && (
+                  <Button type="button" variant="subtle" color="gray" onClick={clearToken} disabled={testing}>
+                    Clear token
+                  </Button>
+                )}
+              </Group>
+            </Stack>
+          </form>
         </Stack>
       </Card>
 
